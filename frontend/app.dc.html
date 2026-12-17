@@ -211,6 +211,58 @@
       </div>
     </sc-if>
 
+    <sc-if value="{{ s_insights }}" hint-placeholder-val="{{ false }}">
+      <div style="flex:1;min-height:0;overflow-y:auto;padding:8px 18px 24px;display:flex;flex-direction:column;gap:14px;animation:jdIn .35s ease">
+        <div style="display:flex;align-items:center;gap:10px"><i onClick="{{ goHome }}" class="icon-arrow-left" style="cursor:pointer;font-size:22px"></i><span style="line-height:1.1"><b style="font:800 26px 'Baloo 2'">My insights</b><br><span style="color:#94A3B8;font-size:15px">मेरी जानकारी</span></span></div>
+        <span class="jd-keep" style="font-size:13px;line-height:1.45;color:#94A3B8">{{ insNote }}</span>
+        <sc-if value="{{ insEmpty }}" hint-placeholder-val="{{ false }}"><div class="jd-keep" style="padding:16px;border-radius:20px;background:#111827;font-size:14px;line-height:1.5;color:#CBD5E1">{{ insEmptyText }}</div></sc-if>
+        <sc-for list="{{ insList }}" as="n" hint-placeholder-count="3"><div style="display:flex;gap:12px;padding:14px;border-radius:20px;background:#111827">
+          <span style="width:6px;border-radius:9px;background:{{ n.col }};flex:none"></span>
+          <span style="width:40px;height:40px;border-radius:12px;background:{{ n.tint }};color:{{ n.col }};display:grid;place-items:center;font-size:19px;flex:none"><i class="{{ n.icon }}"></i></span>
+          <span class="jd-keep" style="flex:1;min-width:0;display:flex;flex-direction:column;gap:5px;line-height:1.4">
+            <b style="font-size:16px">{{ n.title }}</b>
+            <span style="font-size:14px;color:#CBD5E1">{{ n.text }}</span>
+            <span style="font-size:12px;color:#94A3B8">{{ n.why }}</span>
+            <sc-if value="{{ n.hasAct }}" hint-placeholder-val="{{ false }}"><span onClick="{{ n.act }}" style="cursor:pointer;align-self:flex-start;margin-top:2px;padding:7px 12px;border-radius:12px;background:rgba(20,184,166,.12);border:1px solid rgba(20,184,166,.4);color:#5EEAD4;font-size:13px;font-weight:700">{{ n.actLabel }}</span></sc-if>
+          </span>
+        </div></sc-for>
+
+        <div style="margin-top:6px;line-height:1.1"><b style="font:700 21px 'Baloo 2'">What I remember</b><br><span style="color:#94A3B8;font-size:14px">मुझे क्या याद है</span></div>
+        <sc-if value="{{ memAsk }}" hint-placeholder-val="{{ false }}"><div style="padding:16px;border-radius:20px;background:#111827;display:flex;flex-direction:column;gap:12px">
+          <span class="jd-keep" style="font-size:14px;line-height:1.5;color:#CBD5E1">{{ memAskText }}</span>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+            <span onClick="{{ memYes }}" style="cursor:pointer;height:46px;border-radius:14px;background:#0F766E;display:grid;place-items:center;font-weight:700;font-size:15px">Yes, remember · हाँ</span>
+            <span onClick="{{ memNo }}" style="cursor:pointer;height:46px;border-radius:14px;background:#111827;border:1px solid rgba(148,163,184,.35);display:grid;place-items:center;font-weight:700;font-size:15px">No thanks · नहीं</span>
+          </div>
+        </div></sc-if>
+        <sc-if value="{{ memOn }}" hint-placeholder-val="{{ false }}"><div style="padding:14px 16px;border-radius:20px;background:#111827;display:flex;flex-direction:column;gap:10px">
+          <div style="display:flex;align-items:center;gap:10px"><span class="jd-keep" style="flex:1;font-size:13px;line-height:1.4;color:#94A3B8">{{ memAbout }}</span><span onClick="{{ memTurnOff }}" style="cursor:pointer;padding:7px 12px;border-radius:12px;border:1px solid rgba(148,163,184,.35);font-size:13px;font-weight:600;white-space:nowrap">Turn off · बंद करें</span></div>
+          <sc-if value="{{ memNone }}" hint-placeholder-val="{{ false }}"><span class="jd-keep" style="font-size:14px;color:#CBD5E1">{{ memNoneText }}</span></sc-if>
+          <sc-for list="{{ memList }}" as="mm" hint-placeholder-count="2"><div style="display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:14px;background:#0B1020">
+            <span class="jd-keep" style="flex:1;min-width:0;line-height:1.35"><span style="font-size:11.5px;font-weight:700;letter-spacing:.04em;color:#5EEAD4">{{ mm.kind }}</span><br><span style="font-size:14px">{{ mm.text }}</span><br><span style="font-size:12px;color:#94A3B8">{{ mm.sub }}</span></span>
+            <i onClick="{{ mm.remove }}" class="icon-x" title="Forget" style="cursor:pointer;color:#94A3B8;font-size:18px"></i>
+          </div></sc-for>
+          <div style="display:flex;gap:8px"><input value="{{ memInput }}" onChange="{{ setMemInput }}" onKeyDown="{{ memKey }}" placeholder="Something to remember… · कुछ याद रखना है…" style="flex:1;min-width:0;height:44px;border-radius:14px;background:#0B1020;border:1px solid rgba(148,163,184,.25);padding:0 12px;color:#F8FAFC;font:inherit;font-size:14px;outline:0"><span onClick="{{ memAdd }}" style="cursor:pointer;width:44px;height:44px;border-radius:14px;background:#0F766E;display:grid;place-items:center;font-size:20px;flex:none"><i class="icon-plus"></i></span></div>
+          <sc-if value="{{ memHasItems }}" hint-placeholder-val="{{ false }}"><span onClick="{{ memClear }}" style="cursor:pointer;align-self:flex-start;font-size:13px;font-weight:600;color:#FCA5A5">Forget everything · सब भुला दें</span></sc-if>
+        </div></sc-if>
+        <sc-if value="{{ memOff }}" hint-placeholder-val="{{ false }}"><div style="padding:14px 16px;border-radius:20px;background:#111827;display:flex;align-items:center;gap:10px"><span class="jd-keep" style="flex:1;font-size:14px;line-height:1.45;color:#CBD5E1">{{ memOffText }}</span><span onClick="{{ memYes }}" style="cursor:pointer;padding:8px 12px;border-radius:12px;background:#0F766E;font-size:13px;font-weight:700;white-space:nowrap">Turn on · चालू करें</span></div></sc-if>
+
+        <div style="margin-top:6px;line-height:1.1"><b style="font:700 21px 'Baloo 2'">My data &amp; privacy</b><br><span style="color:#94A3B8;font-size:14px">मेरा डेटा और निजता</span></div>
+        <div style="padding:14px 16px;border-radius:20px;background:#111827;display:flex;flex-direction:column;gap:14px">
+          <sc-for list="{{ privRows }}" as="pr" hint-placeholder-count="2"><div style="display:flex;align-items:center;gap:12px">
+            <span class="jd-keep" style="flex:1;min-width:0;line-height:1.35"><b style="font-size:15px">{{ pr.t }}</b><br><span style="font-size:12.5px;color:#94A3B8">{{ pr.sub }}</span></span>
+            <span onClick="{{ pr.toggle }}" role="switch" aria-label="{{ pr.t }}" style="cursor:pointer;width:52px;height:30px;border-radius:999px;background:{{ pr.bg }};position:relative;flex:none;transition:background .2s"><span style="position:absolute;top:3px;left:{{ pr.knob }};width:24px;height:24px;border-radius:50%;background:#F8FAFC;transition:left .2s"></span></span>
+          </div></sc-for>
+        </div>
+        <div style="padding:14px 16px;border-radius:20px;background:#111827;display:flex;flex-direction:column;gap:8px">
+          <span style="display:flex;gap:8px;align-items:center;font-weight:700;font-size:15px"><i class="icon-history" style="color:#5EEAD4;font-size:18px"></i>Who opened my record · किसने देखा</span>
+          <sc-if value="{{ logEmpty }}" hint-placeholder-val="{{ false }}"><span class="jd-keep" style="font-size:13px;color:#94A3B8">{{ logEmptyText }}</span></sc-if>
+          <sc-for list="{{ logList }}" as="lg" hint-placeholder-count="2"><span class="jd-keep" style="font-size:13px;line-height:1.4;color:#CBD5E1"><b style="color:#F8FAFC">{{ lg.who }}</b> · {{ lg.role }}<br><span style="color:#94A3B8">{{ lg.what }}</span></span></sc-for>
+        </div>
+        <span onClick="{{ downloadData }}" style="cursor:pointer;height:50px;border-radius:16px;background:#111827;border:1px solid rgba(20,184,166,.4);display:flex;align-items:center;justify-content:center;gap:8px;font-weight:700;font-size:15px"><i class="icon-download" style="color:#5EEAD4;font-size:18px"></i>Download my data · मेरा डेटा डाउनलोड करें</span>
+      </div>
+    </sc-if>
+
     <sc-if value="{{ s_reports }}" hint-placeholder-val="{{ false }}">
       <div style="flex:1;min-height:0;overflow-y:auto;padding:6px 18px 16px;display:flex;flex-direction:column;gap:10px;animation:jdIn .35s ease">
         <div style="display:flex;align-items:center;gap:12px"><i onClick="{{ goBack }}" class="icon-arrow-left" style="cursor:pointer;font-size:22px"></i><span style="line-height:1.1"><b style="font:800 26px 'Baloo 2'">My Reports</b><br><span style="color:#94A3B8;font-size:15px">मेरी रिपोर्ट</span></span></div>
@@ -350,6 +402,7 @@
           <div style="position:relative;height:10px;border-radius:9px;background:rgba(255,255,255,.2)"><div style="width:{{ weekPct }};height:100%;border-radius:9px;background:#F8FAFC"></div></div>
           <div style="position:relative;display:flex;gap:12px;align-items:center;padding:10px;border-radius:18px;background:rgba(11,16,32,.25)"><image-slot id="proto-baby" shape="rounded" radius="14" src="illustrations/baby-week24.svg" style="width:52px;height:52px;flex:none"></image-slot><span style="font-size:15px;line-height:1.35">Baby is the size of a <b>{{ babySize }}</b>. {{ babyLine }}</span></div>
         </div>
+        <sc-if value="{{ homeIns }}" hint-placeholder-val="{{ false }}"><div onClick="{{ goInsights }}" style="cursor:pointer;display:flex;gap:12px;align-items:center;padding:14px 16px;border-radius:22px;background:#111827;border:1px solid {{ homeInsBd }}"><span style="width:44px;height:44px;border-radius:14px;background:{{ homeInsTint }};color:{{ homeInsCol }};display:grid;place-items:center;font-size:20px;flex:none"><i class="icon-sparkles"></i></span><span class="jd-keep" style="flex:1;min-width:0;line-height:1.3"><span style="font-size:12px;font-weight:700;letter-spacing:.04em;color:{{ homeInsCol }}">{{ homeInsTag }}</span><br><b style="font-size:15px">{{ homeInsTitle }}</b></span><i class="icon-chevron-right" style="color:#94A3B8"></i></div></sc-if>
         <div onClick="{{ goGuide }}" style="cursor:pointer;display:flex;gap:12px;align-items:center;padding:14px 16px;border-radius:22px;background:#111827;border:1px solid rgba(234,179,8,.35)"><span style="width:44px;height:44px;border-radius:14px;background:rgba(234,179,8,.15);color:#FACC15;display:grid;place-items:center;font-size:20px"><i class="icon-calendar"></i></span><span style="flex:1;line-height:1.25"><b style="font-size:16px">Next ANC check-up</b><br><span style="color:#94A3B8;font-size:14px">{{ ancText }}</span></span><i class="icon-chevron-right" style="color:#94A3B8"></i></div>
         <div style="display:flex;justify-content:space-between;align-items:baseline"><span style="line-height:1.1"><b style="font:700 21px 'Baloo 2'">Today's Wellness Plan</b><br><span style="color:#94A3B8;font-size:14px">tap to mark done · पूरा करें</span></span><span style="font:700 18px 'Baloo 2';color:#5EEAD4">{{ doneCount }}/5</span></div>
         <div style="height:8px;border-radius:9px;background:#1F2937;flex:none"><div style="width:{{ donePct }};height:100%;border-radius:9px;background:#22C55E;transition:width .4s"></div></div>
@@ -434,10 +487,43 @@
           <div style="display:flex;gap:6px"><span style="padding:6px 12px;border-radius:999px;background:rgba(34,197,94,.12);color:#86EFAC;font-size:13px;font-weight:600;display:flex;gap:6px;align-items:center"><i class="icon-shield-check"></i>Verified</span><span style="padding:6px 12px;border-radius:999px;background:rgba(20,184,166,.12);color:#5EEAD4;font-size:13px;font-weight:600">{{ ashaAvail }}</span></div>
         </div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
-          <span onClick="{{ goAshaChat }}" style="cursor:pointer;height:64px;border-radius:20px;background:#0F766E;display:flex;align-items:center;justify-content:center;gap:10px;font-weight:700;font-size:17px"><i class="icon-message-circle" style="font-size:22px"></i>Message</span>
+          <span onClick="{{ goAshaChat }}" style="cursor:pointer;height:64px;border-radius:20px;background:#0F766E;display:flex;align-items:center;justify-content:center;gap:10px;font-weight:700;font-size:17px"><i class="icon-message-circle" style="font-size:22px"></i>Message<span class="jd-keep" style="font-size:13px;font-weight:700;color:#CCFBF1">{{ ashaUnread }}</span></span>
           <span onClick="{{ secureCall }}" style="cursor:pointer;height:64px;border-radius:20px;background:#111827;border:1px solid rgba(20,184,166,.4);display:flex;align-items:center;justify-content:center;gap:10px;font-weight:700;font-size:17px"><i class="icon-phone" style="font-size:22px;color:#5EEAD4"></i>Secure Call</span>
         </div>
+        <sc-if value="{{ hasAshaRequests }}" hint-placeholder-val="{{ false }}">
+        <sc-for list="{{ ashaRequests }}" as="q" hint-placeholder-count="1"><div style="border-radius:22px;background:rgba(249,115,22,.10);border:1px solid rgba(249,115,22,.45);padding:14px 16px;display:flex;flex-direction:column;gap:10px">
+          <span class="jd-keep" style="line-height:1.3"><span style="font-size:11.5px;font-weight:700;letter-spacing:.05em;color:#FDBA74">{{ q.tag }}</span><br><b style="font:700 19px 'Baloo 2'">{{ q.name }}</b><br><span style="font-size:13px;color:#CBD5E1">{{ q.sub }}</span></span>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+            <span onClick="{{ q.allow }}" style="cursor:pointer;height:46px;border-radius:14px;background:#0F766E;display:flex;align-items:center;justify-content:center;gap:8px;font-weight:700;font-size:15px"><i class="icon-check" style="font-size:18px"></i>Allow · हाँ</span>
+            <span onClick="{{ q.decline }}" style="cursor:pointer;height:46px;border-radius:14px;background:#111827;border:1px solid rgba(148,163,184,.35);display:flex;align-items:center;justify-content:center;gap:8px;font-weight:700;font-size:15px"><i class="icon-x" style="font-size:18px"></i>Decline · नहीं</span>
+          </div>
+        </div></sc-for>
+        </sc-if>
+        <sc-if value="{{ hasBackup }}" hint-placeholder-val="{{ false }}">
+        <div style="border-radius:22px;background:#111827;padding:14px 16px;display:flex;flex-direction:column;gap:12px">
+          <div style="display:flex;align-items:center;gap:12px">
+            <image-slot id="proto-asha-backup" shape="circle" src="illustrations/asha-avatar.svg" style="width:52px;height:52px;flex:none"></image-slot>
+            <span style="flex:1;min-width:0;line-height:1.25"><span class="jd-keep" style="font-size:11.5px;font-weight:700;letter-spacing:.05em;color:#5EEAD4">{{ backupTag }}</span><br><b class="jd-keep" style="font:700 19px 'Baloo 2'">{{ backupName }}</b><br><span class="jd-keep" style="font-size:13px;color:#94A3B8">{{ backupSub }}</span></span>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+            <span onClick="{{ msgBackup }}" style="cursor:pointer;height:48px;border-radius:16px;background:rgba(20,184,166,.12);border:1px solid rgba(20,184,166,.4);display:flex;align-items:center;justify-content:center;gap:8px;font-weight:700;font-size:15px;color:#5EEAD4"><i class="icon-message-circle" style="font-size:18px"></i><span class="jd-keep">{{ backupUnread }}</span></span>
+            <span onClick="{{ callBackup }}" style="cursor:pointer;height:48px;border-radius:16px;background:#111827;border:1px solid rgba(20,184,166,.4);display:flex;align-items:center;justify-content:center;gap:8px;font-weight:700;font-size:15px"><i class="icon-phone" style="font-size:18px;color:#5EEAD4"></i>Secure Call</span>
+          </div>
+          <span class="jd-keep" style="font-size:12.5px;line-height:1.45;color:#94A3B8">{{ teamNote }}</span>
+        </div>
+        </sc-if>
+        <sc-if value="{{ hasResponders }}" hint-placeholder-val="{{ false }}">
+        <sc-for list="{{ ashaResponders }}" as="r" hint-placeholder-count="1"><div style="border-radius:22px;background:#111827;padding:14px 16px;display:flex;align-items:center;gap:12px">
+          <span class="jd-keep" style="flex:1;min-width:0;line-height:1.3"><b style="font:700 17px 'Baloo 2'">{{ r.name }}</b><br><span style="font-size:12.5px;color:#94A3B8">{{ r.sub }}</span></span>
+          <span onClick="{{ r.msg }}" style="cursor:pointer;width:46px;height:46px;border-radius:14px;background:rgba(20,184,166,.12);border:1px solid rgba(20,184,166,.4);display:grid;place-items:center;color:#5EEAD4;font-size:20px;flex:none"><i class="icon-message-circle"></i></span>
+        </div></sc-for>
+        </sc-if>
         <div style="display:flex;gap:10px;align-items:center;padding:12px 14px;border-radius:16px;background:rgba(20,184,166,.08);font-size:14px;color:#99F6E4"><i class="icon-lock" style="font-size:18px;flex:none"></i><span>{{ matchedBy }} Your phone number remains private.</span></div>
+        <div style="padding:14px 16px;border-radius:18px;background:#111827;display:flex;flex-direction:column;gap:10px">
+          <span style="display:flex;gap:8px;align-items:center;font-weight:700;font-size:14px;color:#5EEAD4"><i class="icon-shield-check" style="font-size:18px"></i>Who can see my record · मेरा रिकॉर्ड कौन देख सकता है</span>
+          <span class="jd-keep" style="font-size:13px;line-height:1.5;color:#CBD5E1">{{ privacyNotice }}</span>
+          <sc-if value="{{ canAskChange }}" hint-placeholder-val="{{ false }}"><span onClick="{{ askChange }}" style="cursor:pointer;align-self:flex-start;padding:9px 14px;border-radius:12px;border:1px solid rgba(148,163,184,.35);font-size:13px;font-weight:600;color:#F8FAFC">Ask for a different ASHA · दूसरी आशा दीदी माँगें</span></sc-if>
+        </div>
       </div>
     </sc-if>
 
@@ -650,7 +736,7 @@
 // Language (हिंदी / English) and theme (dark / light) come from window.JDUI, see janamdatri-ui.js.
 const API = window.JD;
 const UI = window.JDUI || { lang: 'en', theme: 'dark', pick: (en) => en, setLang() {}, setTheme() {}, onChange() {} };
-const MOTHER_SCREENS = ['home', 'companion', 'talk', 'asha', 'assess', 'result', 'profile', 'reports', 'history', 'passportDone'];
+const MOTHER_SCREENS = ['home', 'companion', 'talk', 'asha', 'assess', 'result', 'profile', 'reports', 'history', 'passportDone', 'insights'];
 const ASHA_SCREENS = ['ashaDash', 'ashaMothers', 'register', 'visit', 'refer', 'ashaReport', 'ashaInbox'];
 const SYM = [['Dizziness', 'चक्कर आना', 'dizziness'], ['Swelling in feet', 'पैरों में सूजन', 'swelling_feet'], ['Headache', 'सिरदर्द', 'headache'], ['Blurred vision', 'धुंधला दिखना', 'blurred_vision'], ['Tiredness', 'थकान', 'tiredness']];
 const CONDITIONS = [['diabetes', 'Diabetes', 'शुगर'], ['anemia', 'Anemia', 'खून की कमी'], ['hypertension', 'Hypertension', 'हाई BP'], ['thyroid', 'Thyroid', 'थायराइड']];
@@ -677,7 +763,7 @@ const TRK = [['Location found', 'जगह मिली'], ['Nearest facility fo
 const SCHEME_SHORT = { 'sc-pmmvy': 'PMMVY ₹5,000', 'sc-jsy': 'JSY', 'sc-jssk': 'JSSK free delivery', 'sc-pmsma': 'PMSMA free check-up on the 9th' };
 const M_FILTERS = [['', 'All', 'सभी'], ['anc_due', 'ANC due', 'ANC बाकी'], ['follow_up', 'Follow-up', 'फ़ॉलो-अप'], ['high_risk', 'High risk', 'ज़्यादा जोखिम'], ['visit_today', 'Visit today', 'आज विज़िट']];
 // #login / #signup open role selection first; #mother-* and #asha-login skip it.
-const HASH_SCREENS = ['login', 'signup', 'mother-login', 'mother-signup', 'asha-login', 'ashaLogin', 'role', 'emergency', 'talk', 'ashaChat', 'nearby', 'home', 'guide', 'assistant', 'companion', 'assess', 'asha', 'passport', 'profile', 'reports', 'guest'];
+const HASH_SCREENS = ['login', 'signup', 'mother-login', 'mother-signup', 'asha-login', 'ashaLogin', 'role', 'emergency', 'talk', 'ashaChat', 'nearby', 'home', 'guide', 'assistant', 'companion', 'assess', 'asha', 'passport', 'profile', 'reports', 'guest', 'insights'];
 const PHONE_RE = /^[6-9]\d{9}$/;
 // Why the browser could not give a location, and what to do about it (shown to the user).
 const LOCATION_HELP = {
@@ -840,10 +926,11 @@ class Component extends DCLogic {
     if (s === 'ashaReport') this.loadReport(this.state.repMonth);
     if (s === 'ashaMothers') this.loadMothers();
     if (s === 'result' && !this.state.lastResult) this.loadLatestResult();
-    if (s === 'asha' && role === 'mother') this.loadAsha();
+    if (s === 'asha' && role === 'mother') { this.loadAsha(); this.loadTeam(); }
     if (s === 'assistant' && !this.state.aMsgs.length) this.greetAssistant();
     if (s === 'profile') this.loadProfile();
     if (s === 'reports') this.loadReports();
+    if (s === 'insights') this.loadInsights();
     if (s === 'history') this.loadThreads();
     if (s === 'passport' && role === 'mother' && !this.state.passportLoaded) this.openPassport(this.state.me ? this.state.pstep : 1);
     if (s === 'passport' && role === 'mother' && !this.state.autoLocated) {
@@ -1232,9 +1319,11 @@ class Component extends DCLogic {
     const week = (me.pregnancy && me.pregnancy.current_week) || 24;
     this.setState({ me, week: Math.max(4, Math.min(40, week)) });
     this.fillPassport(me);
-    const [today, guide, asha, hb] = await Promise.allSettled([
-      API.get('/companion/today'), API.get('/guide/week'), API.get('/asha/assigned'), API.get('/reports/trends?code=hemoglobin')]);
+    const [today, guide, asha, hb, ins] = await Promise.allSettled([
+      API.get('/companion/today'), API.get('/guide/week'), API.get('/asha/assigned'), API.get('/reports/trends?code=hemoglobin'),
+      API.get('/insights')]);
     const patch = {};
+    if (ins.status === 'fulfilled') patch.insights = ins.value;
     if (today.status === 'fulfilled') patch.today = today.value;
     if (guide.status === 'fulfilled') patch.guideCache = { ...this.state.guideCache, [guide.value.week]: guide.value };
     if (asha.status === 'fulfilled') patch.ashaInfo = asha.value;
@@ -1243,6 +1332,48 @@ class Component extends DCLogic {
       patch.hbLatest = p; patch.hb = String(p.value); patch.hbPoints = hb.value.points;
     }
     this.setState(patch);
+  }
+  // My insights: her own records turned into advice, what the app remembers (with her consent), and her privacy controls.
+  async loadInsights() {
+    const [ins, mem, log, me] = await Promise.allSettled([API.get('/insights'), API.get('/memory'), API.get('/users/me/access-log'), API.get('/users/me')]);
+    const patch = {};
+    if (ins.status === 'fulfilled') patch.insights = ins.value;
+    if (mem.status === 'fulfilled') patch.memory = mem.value;
+    if (log.status === 'fulfilled') patch.accessLog = log.value.entries;
+    if (me.status === 'fulfilled') patch.prof = me.value;
+    this.setState(patch);
+  }
+  async memSetting(on) {
+    try { this.setState({ memory: await API.put('/memory/settings', { enabled: on }) });
+      this.showToast(on ? T("I'll remember what you tell me. You can delete anything here.", 'मैं आपकी बताई बातें याद रखूँगी। आप यहाँ कुछ भी मिटा सकती हैं।') : T('Memory is off.', 'याद रखना बंद है।'), 4000); }
+    catch (e) { this.fail(e); }
+  }
+  async memAddNow() {
+    const text = (this.state.memInput || '').trim();
+    if (text.length < 3) return;
+    try { this.setState({ memory: await API.post('/memory', { text }), memInput: '' }); } catch (e) { this.fail(e); }
+  }
+  async memForget(id) { try { this.setState({ memory: await API.del('/memory/' + id) }); } catch (e) { this.fail(e); } }
+  async memForgetAll() {
+    if (!window.confirm(T('Forget everything I remember about you?', 'आपके बारे में जो कुछ याद है, सब भुला दें?'))) return;
+    try { this.setState({ memory: await API.del('/memory') }); } catch (e) { this.fail(e); }
+  }
+  async setPrivacy(key, value) {
+    try { this.setState({ prof: await API.patch('/users/me', { [key]: value }) });
+      this.showToast(key === 'ai_cloud' ? (value ? T('Online AI is on: smarter answers, your name and number are removed first.', 'ऑनलाइन AI चालू: बेहतर जवाब, आपका नाम और नंबर पहले हटा दिए जाते हैं।')
+        : T('Online AI is off: nothing about you leaves our server.', 'ऑनलाइन AI बंद: आपकी कोई जानकारी हमारे सर्वर से बाहर नहीं जाती।'))
+        : (value ? T('Your backup ASHA can now open your full record.', 'दूसरी आशा दीदी अब आपका पूरा रिकॉर्ड देख सकती हैं।') : T('Your backup ASHA sees only your summary.', 'दूसरी आशा दीदी सिर्फ़ आपका सारांश देखेंगी।')), 4500); }
+    catch (e) { this.fail(e); }
+  }
+  async downloadMyData() {
+    try {
+      const blob = await (await this.refBlob('/api/v1/users/me/export')).blob();
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob); a.download = 'janamdatri-my-data.json';
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+      this.showToast(T('Your data was downloaded', 'आपका डेटा डाउनलोड हो गया'));
+    } catch (e) { this.fail(e); }
   }
   async loadProfile() {
     try { this.setState({ prof: await API.get('/users/me') }); } catch (e) { this.fail(e); }
@@ -1511,11 +1642,33 @@ class Component extends DCLogic {
   }
   // Mother ↔ ASHA chat. A mother talks to her ASHA; an ASHA picks a mother in her Messages inbox.
   chatWith() { return API.role === 'asha' && this.state.chatMother ? this.state.chatMother.mother_id : undefined; }
+  chatAshaId() { return API.role === 'mother' && this.state.chatAsha ? this.state.chatAsha.id : undefined; }
+  // thread ids for API calls: {mother_id} for an ASHA, {asha_id} for a mother talking to her backup ASHA
+  chatIds() { const m = this.chatWith(), a = this.chatAshaId(); return { ...(m ? { mother_id: m } : {}), ...(a ? { asha_id: a } : {}) }; }
+  chatForm(fd) { Object.entries(this.chatIds()).forEach(([k, v]) => fd.append(k, v)); return fd; }
+  openAshaChat(a) { this.setState({ chatAsha: a || null, cMsgs: [], cInput: '' }, () => this.go('ashaChat')); }
+  async loadTeam() {
+    if (API.role !== 'mother') return;
+    try { this.setState({ mTeam: (await API.get('/messages/conversations')).conversations }); } catch (e) { /* no ASHA yet */ }
+  }
+  // Her say in who sees her record: approve or decline an ASHA's request, or ask her ANM for a different ASHA.
+  async answerAshaRequest(req, approve) {
+    try {
+      const r = await API.post(`/asha/requests/${req.asha_id}/${approve ? 'approve' : 'decline'}`);
+      this.setState({ ashaInfo: r }); this.loadTeam();
+      this.showToast(approve ? T(`${req.name} can now help you`, `${req.name} अब आपकी मदद कर सकती हैं`) : T('Declined. She cannot see your record.', 'मना कर दिया। वे आपका रिकॉर्ड नहीं देख सकतीं।'), 4000);
+    } catch (e) { this.fail(e); this.loadAsha(); }
+  }
+  async askDifferentAsha() {
+    if (!window.confirm(T('Ask your ANM for a different ASHA worker? Nothing changes until the ANM acts.', 'क्या आप अपनी ANM से दूसरी आशा दीदी माँगना चाहती हैं? ANM के कदम उठाने तक कुछ नहीं बदलेगा।'))) return;
+    try { const r = await API.post('/asha/change-request', {}); this.showToast(T(r.message, r.message_hi), 6000); this.loadAsha(); }
+    catch (e) { this.fail(e); }
+  }
   async loadChat(silent) {
-    const mid = this.chatWith();
+    const mid = this.chatWith(), aid = this.chatAshaId();
     if (API.role === 'asha' && !mid) return;
     try {
-      const r = await API.get('/messages/history' + (mid ? `?mother_id=${mid}` : ''));
+      const r = await API.get('/messages/history' + (mid ? `?mother_id=${mid}` : aid ? `?asha_id=${aid}` : ''));
       this.setState({ cMsgs: r.messages.map(m => ({ me: m.from === 'me', t: msgText(m) })), cNoAsha: '',
         cPresence: API.role === 'asha' ? T('Mother', 'माँ') + (this.state.chatMother.week ? ` · ${T('week', 'हफ़्ता')} ${this.state.chatMother.week}` : '') + (this.state.chatMother.has_app === false ? T(' · not on the app yet', ' · अभी ऐप पर नहीं') : '')
           : 'ASHA · ' + (r.counterpart.presence || 'active') });
@@ -1809,14 +1962,13 @@ class Component extends DCLogic {
     if (!body && !quick) return;
     if (this.state.cNoAsha) return this.showToast(this.state.cNoAsha, 5000);
     this.setState({ cInput: '' });
-    try { await API.post('/messages/send', { mother_id: this.chatWith(), body: body || undefined, quick_action: quick || undefined }); await this.loadChat(true); }
+    try { await API.post('/messages/send', { ...this.chatIds(), body: body || undefined, quick_action: quick || undefined }); await this.loadChat(true); }
     catch (e) { this.fail(e); }
   }
   async chatPhoto() {
     const file = await API.pickFile('image/*');
     if (!file) return;
-    const fd = new FormData(); fd.append('file', file);
-    if (this.chatWith()) fd.append('mother_id', this.chatWith());
+    const fd = this.chatForm(new FormData()); fd.append('file', file);
     try { await API.post('/messages/image', fd); this.loadChat(true); } catch (e) { this.fail(e); }
   }
   async chatReport() {
@@ -1825,14 +1977,14 @@ class Component extends DCLogic {
     const fd = new FormData(); fd.append('file', file); fd.append('report_type', 'other');
     try {
       const rep = await API.post('/reports/upload', fd);
-      await API.post('/messages/send', { report_id: rep.id, body: file.name });
+      await API.post('/messages/send', { ...this.chatIds(), report_id: rep.id, body: file.name });
       this.loadChat(true); this.showToast(T('Report shared with your ASHA', 'रिपोर्ट आशा दीदी को भेजी'));
     } catch (e) { this.fail(e); }
   }
   async chatLocation() {
     const pos = await API.locate();
     if (pos.error) return this.showToast(locHelp(pos.error), 7000);
-    try { await API.post('/messages/location', { mother_id: this.chatWith(), latitude: pos.lat, longitude: pos.lon }); this.loadChat(true); this.showToast(T('Location shared', 'लोकेशन भेजी')); }
+    try { await API.post('/messages/location', { ...this.chatIds(), latitude: pos.lat, longitude: pos.lon }); this.loadChat(true); this.showToast(T('Location shared', 'लोकेशन भेजी')); }
     catch (e) { this.fail(e); }
   }
   async chatVoice() {
@@ -1840,19 +1992,19 @@ class Component extends DCLogic {
       const blob = await API.toggleRecording();
       if (!blob) { this.setState({ cRec: true }); return this.showToast(T('Recording… tap the mic again to send', 'रिकॉर्ड हो रहा है… भेजने के लिए माइक फिर दबाएँ'), 6000); }
       this.setState({ cRec: false });
-      const fd = new FormData(); fd.append('file', new File([blob], 'note.webm', { type: blob.type || 'audio/webm' }));
-      if (this.chatWith()) fd.append('mother_id', this.chatWith());
+      const fd = this.chatForm(new FormData()); fd.append('file', new File([blob], 'note.webm', { type: blob.type || 'audio/webm' }));
       await API.post('/messages/voice', fd);
       this.loadChat(true);
     } catch (e) { this.setState({ cRec: false }); this.fail(e); }
   }
-  async secureCall() {
+  async secureCall(asha) {
     if (API.role === 'asha' && this.chatWith()) {
       try { const r = await API.post('/messages/call', { mother_id: this.chatWith() }); return this.showToast(T(`Dial ${r.relay_number} and enter code ${r.code}. Numbers stay private.`, `${r.relay_number} डायल करें और कोड ${r.code} डालें। नंबर छुपे रहेंगे।`), 8000); }
       catch (e) { return this.fail(e); }
     }
     if (API.role !== 'mother') return this.showToast(T('Log in to call your ASHA', 'आशा दीदी को कॉल करने के लिए लॉग इन करें'));
-    try { const r = await API.post('/messages/call', {}); this.showToast(T(`Dial ${r.relay_number} and enter code ${r.code}. Your number stays private.`, `${r.relay_number} डायल करें और कोड ${r.code} डालें। आपका नंबर छुपा रहेगा।`), 8000); }
+    const aid = (asha && asha.id) || (this.state.screen === 'ashaChat' && this.chatAshaId());
+    try { const r = await API.post('/messages/call', aid ? { asha_id: aid } : {}); this.showToast(T(`Dial ${r.relay_number} and enter code ${r.code}. Your number stays private.`, `${r.relay_number} डायल करें और कोड ${r.code} डालें। आपका नंबर छुपा रहेगा।`), 8000); }
     catch (e) { this.fail(e); }
   }
 
@@ -2056,7 +2208,7 @@ class Component extends DCLogic {
     } catch (e) {
       if (e.code === 'mother_exists' && e.details && e.details.mother_id) {
         this.setState({ busy: false });
-        try { await API.post('/asha/link', { mother_id: e.details.mother_id }); this.showToast(T('Already registered · linked to you', 'पहले से पंजीकृत · आपसे जोड़ा गया')); this.go('ashaMothers'); }
+        try { const lk = await API.post('/asha/link', { mother_id: e.details.mother_id }); this.showToast(lk.pending ? T(lk.message, lk.message_hi) : T('Already registered · linked to you', 'पहले से पंजीकृत · आपसे जोड़ा गया'), lk.pending ? 6000 : 3000); this.go('ashaMothers'); }
         catch (e2) { this.fail(e2); }
       } else this.fail(e);
     }
@@ -2191,6 +2343,8 @@ class Component extends DCLogic {
     const anc = today && today.anc_preparation;
     const facName = me && me.preferred_facility ? me.preferred_facility.name : '';
     const asha = st.ashaInfo && st.ashaInfo.assigned;
+    const backup = st.ashaInfo && st.ashaInfo.backup;
+    const unreadOf = a => { const c = a && (st.mTeam || []).find(t => t.asha_id === a.id); return c && c.unread ? `${c.unread} ${T('new', 'नए')}` : ''; };
     const btn = on => ({ bg: on ? '#0F766E' : '#1F2937', bd: on ? '2px solid #14B8A6' : '2px solid transparent' });
     const chip = on => ({ bg: on ? '#0F766E' : '#111827', bd: on ? '2px solid #14B8A6' : '2px solid transparent', ink: on ? '#F8FAFC' : '#94A3B8', w: on ? 700 : 500 });
     const pill = on => ({ bg: on ? '#F8FAFC' : '#111827', ink: on ? '#0B1020' : '#F8FAFC', w: on ? 700 : 500 });
@@ -2217,8 +2371,8 @@ class Component extends DCLogic {
     const lmpDate = parseDate(st.pLmp);
     const calcWeek = lmpDate ? Math.max(0, Math.floor((Date.now() - lmpDate) / (7 * 864e5))) : '—';
     const calcEdd = lmpDate ? fmtDate(new Date(lmpDate.getTime() + 280 * 864e5).toISOString()) : '—';
-    const navKeys = ['home', 'companion', 'asha', 'guide', 'nearby', 'result', 'assistant', 'reports', 'profile'];
-    const menuDef = [['home', 'icon-house', 'Home', 'होम'], ['profile', 'icon-user-round', 'Profile', 'प्रोफ़ाइल'], ['assistant', 'icon-heart-pulse', 'Health Assistant', 'सहायक'], ['companion', 'icon-flower-2', 'Pregnancy Companion', 'साथी'], ['talk', 'icon-hand-heart', 'Talk To Me', 'बात करें'], ['asha', 'icon-stethoscope', 'My ASHA Worker', 'आशा'], ['assess', 'icon-clipboard-check', 'Assessments', 'जाँच'], ['reports', 'icon-file-text', 'My Reports', 'रिपोर्ट'], ['guide', 'icon-book-open', 'Pregnancy Guide', 'गाइड'], ['nearby', 'icon-map-pin', 'Nearby Care', 'अस्पताल'], ['emergency', 'icon-siren', 'Emergency', 'आपात'], ['logout', 'icon-log-out', 'Log out', 'लॉग आउट']];
+    const navKeys = ['home', 'companion', 'asha', 'guide', 'nearby', 'result', 'assistant', 'reports', 'profile', 'insights'];
+    const menuDef = [['home', 'icon-house', 'Home', 'होम'], ['profile', 'icon-user-round', 'Profile', 'प्रोफ़ाइल'], ['assistant', 'icon-heart-pulse', 'Health Assistant', 'सहायक'], ['insights', 'icon-sparkles', 'My insights', 'मेरी जानकारी'], ['companion', 'icon-flower-2', 'Pregnancy Companion', 'साथी'], ['talk', 'icon-hand-heart', 'Talk To Me', 'बात करें'], ['asha', 'icon-stethoscope', 'My ASHA Worker', 'आशा'], ['assess', 'icon-clipboard-check', 'Assessments', 'जाँच'], ['reports', 'icon-file-text', 'My Reports', 'रिपोर्ट'], ['guide', 'icon-book-open', 'Pregnancy Guide', 'गाइड'], ['nearby', 'icon-map-pin', 'Nearby Care', 'अस्पताल'], ['emergency', 'icon-siren', 'Emergency', 'आपात'], ['logout', 'icon-log-out', 'Log out', 'लॉग आउट']];
 
     // passport
     const pp = st.passport;
@@ -2256,7 +2410,54 @@ class Component extends DCLogic {
       barBg: sc === 'emergency' ? '#1A0A0D' : sc === 'talk' ? '#120E1F' : 'transparent',
       showNav: navKeys.includes(sc) && API.role !== 'asha', menu: st.menu, celebrate: st.celebrate,
       hasToast: !!st.toast, toast: st.toast, busy: st.busy,
-      goHome: go('home'), goRole: () => { this.setState({ authIntent: '' }); this.go('role'); }, goAshaDash: go('ashaDash'), goEmergency: go('emergency'), goGuide: go('guide'), goAssess: go('assess'), goTalk: go('talk'), goAsha: go('asha'), goAshaChat: go('ashaChat'), goNearby: go('nearby'),
+      goHome: go('home'),
+      // My insights, memory and privacy
+      goInsights: go('insights'),
+      ...(() => {
+        const LV = { urgent: ['#DC2626', 'rgba(220,38,38,.16)', 'NEEDS CARE NOW', 'तुरंत ध्यान दें'], attention: ['#F97316', 'rgba(249,115,22,.14)', 'NEEDS ATTENTION', 'ध्यान दें'],
+          good: ['#22C55E', 'rgba(34,197,94,.14)', 'GOING WELL', 'अच्छा चल रहा है'], info: ['#14B8A6', 'rgba(20,184,166,.12)', 'COMING UP', 'आगे क्या है'] };
+        const ACT = { assess: 'assess', asha: 'asha', companion: 'companion', talk: 'talk', reports: 'reports', assistant: 'assistant', nearby: 'nearby' };
+        const ins = (st.insights && st.insights.insights) || [];
+        const top = ins.find(i => i.level !== 'good') || ins[0];
+        const mem = st.memory || {};
+        const items = mem.items || [];
+        const pv = (st.prof && st.prof.privacy) || { ai_cloud: true, backup_full_access: false };
+        const sw = on => ({ bg: on ? '#0F766E' : '#334155', knob: on ? '25px' : '3px' });
+        return {
+          homeIns: !!top, homeInsTitle: top ? T(top.title, top.title_hi) : '', homeInsCol: top ? LV[top.level][0] : '#14B8A6',
+          homeInsTint: top ? LV[top.level][1] : 'transparent', homeInsBd: top ? LV[top.level][1] : 'transparent',
+          homeInsTag: top ? T(`MY INSIGHTS · ${LV[top.level][2]}`, `मेरी जानकारी · ${LV[top.level][3]}`) + (ins.length > 1 ? ` · +${ins.length - 1}` : '') : '',
+          insNote: st.insights ? T(st.insights.note, st.insights.note_hi) : '',
+          insEmpty: !!st.insights && !ins.length,
+          insEmptyText: T('Nothing to show yet. Insights appear as your health checks, reports, visits and daily plan fill up.', 'अभी दिखाने को कुछ नहीं। हेल्थ चेक, रिपोर्ट, विज़िट और रोज़ की योजना से जानकारी बनती जाएगी।'),
+          insList: ins.map(i => ({ title: T(i.title, i.title_hi), text: T(i.text, i.text_hi), why: T('Why: ', 'क्यों: ') + T(i.why, i.why_hi), icon: i.icon,
+            col: LV[i.level][0], tint: LV[i.level][1], hasAct: !!i.action, actLabel: i.action ? T(i.action.label, i.action.label_hi) : '',
+            act: () => i.action && this.go(ACT[i.action.type] || 'home') })),
+          memAsk: !!st.memory && mem.enabled == null, memOn: mem.enabled === true, memOff: mem.enabled === false,
+          memAskText: T('Should I remember what you tell me (food habits, allergies, symptoms that come back, your worries) so my advice fits you better? Only with your permission; you can see and delete everything here.',
+            'क्या मैं आपकी बताई बातें (खान-पान, एलर्जी, बार-बार होने वाली तकलीफ़, आपकी चिंताएँ) याद रखूँ, ताकि सलाह आपके हिसाब से हो? सिर्फ़ आपकी अनुमति से; आप यहाँ सब देख और मिटा सकती हैं।'),
+          memAbout: T(mem.about || '', mem.about_hi || ''), memNone: mem.enabled === true && !items.length, memHasItems: !!items.length,
+          memNoneText: T('Nothing yet. Tell the Health Assistant, or say "remember that…".', 'अभी कुछ नहीं। स्वास्थ्य सहायक को बताएँ, या कहें "याद रखना…"।'),
+          memOffText: T("Memory is off, so I don't keep anything you tell me.", 'याद रखना बंद है, इसलिए मैं आपकी बताई बातें नहीं रखती।'),
+          memList: items.map(i => ({ kind: T(i.kind_label, i.kind_label_hi).toUpperCase(), text: T(i.text, i.text_hi || i.text),
+            sub: i.kind === 'symptom' ? T(`Mentioned on ${i.count} day${i.count > 1 ? 's' : ''} · last ${fmtDate(i.last_at, { day: 'numeric', month: 'short' })}`, `${i.count} दिन बताया · आख़िरी ${fmtDate(i.last_at, { day: 'numeric', month: 'short' })}`)
+              : (i.source === 'you_said' ? T('You asked me to remember', 'आपने याद रखने को कहा') : T('From what you told me', 'आपकी बताई बात से')) + ' · ' + fmtDate(i.last_at, { day: 'numeric', month: 'short' }),
+            remove: () => this.memForget(i.id) })),
+          memInput: st.memInput || '', setMemInput: set('memInput'), memKey: enter(() => this.memAddNow()), memAdd: () => this.memAddNow(),
+          memYes: () => this.memSetting(true), memNo: () => this.memSetting(false), memTurnOff: () => this.memSetting(false), memClear: () => this.memForgetAll(),
+          privRows: [
+            { t: T('Use online AI', 'ऑनलाइन AI का उपयोग'), ...sw(pv.ai_cloud), toggle: () => this.setPrivacy('ai_cloud', !pv.ai_cloud),
+              sub: pv.ai_cloud ? T('Smarter answers from Gemini/Groq. Your name, number and IDs are removed before anything is sent.', 'Gemini/Groq से बेहतर जवाब। भेजने से पहले आपका नाम, नंबर और ID हटा दिए जाते हैं।')
+                : T('Off: answers come from our built-in health guide; nothing about you leaves our server.', 'बंद: जवाब हमारी अपनी स्वास्थ्य गाइड से; आपकी कोई जानकारी सर्वर से बाहर नहीं जाती।') },
+            { t: T('Backup ASHA can see my full record', 'दूसरी आशा दीदी मेरा पूरा रिकॉर्ड देख सकें'), ...sw(pv.backup_full_access), toggle: () => this.setPrivacy('backup_full_access', !pv.backup_full_access),
+              sub: T('Off: she sees only your name, week, care level and alerts, and the full record opens in an emergency or when your ASHA is away.', 'बंद: वे सिर्फ़ नाम, हफ़्ता, स्थिति और अलर्ट देखती हैं; पूरा रिकॉर्ड आपात स्थिति में या आपकी आशा के न होने पर खुलता है।') }],
+          logList: (st.accessLog || []).slice(0, 6).map(l => ({ who: l.who, role: T(l.role, { 'Your ASHA': 'आपकी आशा', 'Your backup ASHA': 'दूसरी आशा', 'ASHA worker': 'आशा कार्यकर्ता', 'Health staff': 'स्वास्थ्य कर्मचारी' }[l.role] || l.role),
+            what: `${T(l.action, l.action_hi)} · ${fmtDate(l.at, { day: 'numeric', month: 'short' })}` })),
+          logEmpty: !(st.accessLog || []).length, logEmptyText: T('No one has opened your record yet.', 'अभी किसी ने आपका रिकॉर्ड नहीं खोला।'),
+          downloadData: () => this.downloadMyData(),
+        };
+      })(),
+      goRole: () => { this.setState({ authIntent: '' }); this.go('role'); }, goAshaDash: go('ashaDash'), goEmergency: go('emergency'), goGuide: go('guide'), goAssess: go('assess'), goTalk: go('talk'), goAsha: go('asha'), goNearby: go('nearby'),
       goAssistant: go('assistant'), goProfile: go('profile'), goReports: go('reports'), goHistory: go('history'), goMothers: go('ashaMothers'), goRegister: () => this.openRegister(),
       goMother: () => this.go(API.role === 'mother' ? 'home' : 'login'), goAshaLogin: () => this.go(API.role === 'asha' ? 'ashaDash' : 'ashaLogin'),
       goAshaLoginDirect: () => { this.setState({ ashaIntent: 'login' }); this.go('ashaLogin'); },
@@ -2453,7 +2654,33 @@ class Component extends DCLogic {
       // my ASHA
       ashaName: asha ? asha.name : T('Not assigned yet', 'अभी तय नहीं'), ashaSub: asha ? `${T('ASHA Worker', 'आशा कार्यकर्ता')} · ${asha.sub_centre || ''}` : ((st.ashaInfo && st.ashaInfo.message && T(st.ashaInfo.message, st.ashaInfo.message_hi)) || T('Add your village and pincode to get matched', 'आशा दीदी से जुड़ने के लिए गाँव और पिनकोड जोड़ें')),
       ashaAvail: asha ? '● ' + (asha.available ? T('Available', 'उपलब्ध') : T('Unavailable', 'उपलब्ध नहीं')) : '● —',
-      matchedBy: st.ashaInfo && st.ashaInfo.matched_by ? `${st.ashaInfo.matched_by}.${st.ashaInfo.backup ? T(' Backup ASHA: ', ' दूसरी आशा: ') + st.ashaInfo.backup.name + '.' : ''}` : '',
+      matchedBy: st.ashaInfo && st.ashaInfo.matched_by ? `${st.ashaInfo.matched_by}.` : '',
+      goAshaChat: () => this.openAshaChat(asha ? { id: asha.id, name: asha.name } : null),
+      ashaUnread: unreadOf(asha), hasBackup: !!backup,
+      backupTag: T('BACKUP ASHA · same area', 'दूसरी आशा दीदी · इसी इलाके से'), backupName: backup ? backup.name : '',
+      backupSub: backup ? `${T('ASHA Worker', 'आशा कार्यकर्ता')}${backup.sub_centre ? ' · ' + backup.sub_centre : ''} · ${backup.presence || ''}` : '',
+      backupUnread: unreadOf(backup) || T('Message', 'संदेश'),
+      msgBackup: () => this.openAshaChat(backup ? { id: backup.id, name: backup.name } : null),
+      callBackup: () => this.secureCall(backup),
+      teamNote: backup ? T('You can message either of them. Your ASHA visits you; your backup ASHA helps when she is away or in an emergency.',
+        'आप दोनों में से किसी को भी संदेश भेज सकती हैं। आपकी आशा दीदी घर आती हैं; दूसरी आशा दीदी उनके न होने पर या आपात स्थिति में मदद करती हैं।') : '',
+      ashaRequests: ((st.ashaInfo && st.ashaInfo.requests) || []).map(q => ({
+        tag: q.kind === 'sos' ? T('HELPED IN YOUR SOS', 'आपके SOS में मदद की') : T('ASKS TO JOIN YOUR CARE', 'आपकी देखभाल से जुड़ना चाहती हैं'),
+        name: q.name, sub: !asha
+          ? T(`Make her your ASHA? She will see your health record only if you allow.`, 'क्या इन्हें अपनी आशा दीदी बनाएँ? आपकी मंज़ूरी पर ही वे आपका रिकॉर्ड देखेंगी।')
+          : backup
+            ? T(`Make her your backup ASHA instead of ${backup.name}? ${backup.name} would then no longer see your record.`, `क्या ${backup.name} की जगह इन्हें दूसरी (बैकअप) आशा दीदी बनाएँ? तब ${backup.name} आपका रिकॉर्ड नहीं देख पाएँगी।`)
+            : T(`Keep her as your backup ASHA? She will see your health record only if you allow.`, 'क्या इन्हें दूसरी (बैकअप) आशा दीदी रखें? आपकी मंज़ूरी पर ही वे आपका रिकॉर्ड देखेंगी।'),
+        allow: () => this.answerAshaRequest(q, true), decline: () => this.answerAshaRequest(q, false) })),
+      hasAshaRequests: !!((st.ashaInfo && st.ashaInfo.requests) || []).length,
+      ashaResponders: ((st.ashaInfo && st.ashaInfo.responders) || []).map(r => ({ name: r.name,
+        sub: T(`Answered your SOS · can see your record until ${fmtDate(r.access_until, { day: 'numeric', month: 'short' })}`,
+          `आपके SOS पर आईं · ${fmtDate(r.access_until, { day: 'numeric', month: 'short' })} तक रिकॉर्ड देख सकती हैं`),
+        msg: () => this.openAshaChat({ id: r.id, name: r.name }) })),
+      hasResponders: !!((st.ashaInfo && st.ashaInfo.responders) || []).length,
+      privacyNotice: st.ashaInfo && st.ashaInfo.privacy_notice ? T(st.ashaInfo.privacy_notice, st.ashaInfo.privacy_notice_hi) : '',
+      canAskChange: !!(asha && st.ashaInfo && st.ashaInfo.change_request_allowed),
+      askChange: () => this.askDifferentAsha(),
       secureCall: () => this.secureCall(),
 
       // ASHA chat
@@ -2602,13 +2829,13 @@ class Component extends DCLogic {
         bg: a.priority === 'high' || a.priority === 'urgent' ? 'rgba(220,38,38,.10)' : 'rgba(20,184,166,.08)', bd: a.priority === 'high' || a.priority === 'urgent' ? 'rgba(220,38,38,.35)' : 'rgba(20,184,166,.25)' })),
       goReport: () => this.go('ashaReport'), goInbox: () => this.go('ashaInbox'),
       dUnread: d && d.counts.unread_messages ? d.counts.unread_messages : 0,
-      chatName: API.role === 'asha' ? ((st.chatMother && st.chatMother.name) || T('Mother', 'माँ')) : (asha ? asha.name : T('My ASHA', 'मेरी आशा')),
+      chatName: API.role === 'asha' ? ((st.chatMother && st.chatMother.name) || T('Mother', 'माँ')) : ((st.chatAsha && st.chatAsha.name) || (asha ? asha.name : T('My ASHA', 'मेरी आशा'))),
       inboxQuery: st.inboxQuery, setInboxQuery: set('inboxQuery'),
       inboxList: ((st.inbox && st.inbox.conversations) || []).filter(c => !st.inboxQuery || (c.name || '').toLowerCase().includes(st.inboxQuery.toLowerCase()) || (c.village || '').toLowerCase().includes(st.inboxQuery.toLowerCase())).map(c => {
         const lm = c.last_message;
         const preview = lm ? (lm.from === 'me' ? T('You: ', 'आप: ') : '') + (lm.body || (lm.type === 'voice' ? '🎤 ' + T('Voice note', 'वॉइस नोट') : lm.type === 'image' ? '📷 ' + T('Photo', 'फ़ोटो') : lm.type === 'location' ? '📍 ' + T('Location', 'लोकेशन') : '…')) : T('No messages yet · tap to start', 'अभी कोई संदेश नहीं · शुरू करने के लिए टैप करें');
         const d = lm ? new Date(lm.created_at) : null;
-        return { t: (c.name || T('Mother', 'माँ')) + (c.week ? ` · ${T('wk', 'हफ़्ता')} ${c.week}` : ''), sub: preview, ink: c.unread ? '#F8FAFC' : '#94A3B8',
+        return { t: (c.name || T('Mother', 'माँ')) + (c.week ? ` · ${T('wk', 'हफ़्ता')} ${c.week}` : '') + (c.is_backup ? ` · ${T('backup', 'बैकअप')}` : ''), sub: preview, ink: c.unread ? '#F8FAFC' : '#94A3B8',
           initial: (c.name || 'M').trim().charAt(0).toUpperCase(), unread: c.unread || 0,
           when: d ? (d.toDateString() === new Date().toDateString() ? d.toLocaleTimeString(UI.lang === 'hi' ? 'hi-IN' : 'en-IN', { hour: 'numeric', minute: '2-digit' }) : d.toLocaleDateString(UI.lang === 'hi' ? 'hi-IN' : 'en-IN', { day: 'numeric', month: 'short' })) : '',
           open: () => this.openChat(c) };
@@ -2638,7 +2865,7 @@ class Component extends DCLogic {
       mQuery: st.mQuery, setMQuery: set('mQuery'), mKey: enter(() => this.loadMothers()),
       mFilters: M_FILTERS.map(([k, en, h]) => ({ t: T(en, h), ...pill(st.mFilter === k), pick: () => this.setState({ mFilter: k }, () => this.loadMothers()) })),
       motherRows: st.mothers.map(r => ({ ...pTag(r), why: r.priority_score >= 30 ? T('Why: ', 'क्यों: ') + whyLine(r, 2) : '', whyInk: r.priority_band === 'critical' ? '#FCA5A5' : '#CBD5E1',
-        t: r.title, sub: [r.subtitle, r.village, r.phone].filter(Boolean).join(' · '), col: (PBAND[r.priority_band] || [])[0] || LEVEL_DOT[r.care_level] || '#475569',
+        t: r.title, sub: [r.is_backup ? T('You are her backup ASHA', 'आप उनकी बैकअप आशा हैं') : '', r.subtitle, r.village, r.phone].filter(Boolean).join(' · '), col: (PBAND[r.priority_band] || [])[0] || LEVEL_DOT[r.care_level] || '#475569',
         visit: () => this.openVisit(r), refer: () => this.openRefer(r), passport: () => this.openPassport(null, r.mother_id, r.name) })),
       noMothers: !st.mothers.length,
 
@@ -2677,7 +2904,7 @@ class Component extends DCLogic {
         .map(([k, ic, t, h]) => ({ ic, t: T(t, h), color: sc === k ? '#5EEAD4' : '#94A3B8', w: sc === k ? 700 : 500, go: go(k) })),
       menuItems: menuDef.map(([k, ic, t, h]) => ({ ic, t: T(t, h), hi: hi ? '' : h, go: k === 'logout' ? () => this.logout() : go(k), bg: sc === k ? 'rgba(20,184,166,.14)' : 'transparent', color: k === 'emergency' || k === 'logout' ? '#FCA5A5' : sc === k ? '#5EEAD4' : '#F8FAFC' }))
     };
-    ['role', 'login', 'ashaLogin', 'passport', 'passportDone', 'guest', 'profile', 'reports', 'referral', 'history', 'home', 'companion', 'assistant', 'talk', 'asha', 'ashaChat', 'assess', 'result', 'nearby', 'guide', 'emergency',
+    ['role', 'login', 'ashaLogin', 'passport', 'passportDone', 'guest', 'profile', 'reports', 'referral', 'history', 'home', 'insights', 'companion', 'assistant', 'talk', 'asha', 'ashaChat', 'assess', 'result', 'nearby', 'guide', 'emergency',
       'ashaDash', 'ashaMothers', 'register', 'visit', 'refer', 'ashaReport', 'ashaInbox'].forEach(k => { v['s_' + k] = sc === k; });
     return v;
   }

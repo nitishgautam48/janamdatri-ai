@@ -86,6 +86,16 @@ def asha_login(client, reg="UP-BRL-04417", sc="SC-2208", sector="SEC-07") -> str
     return r.json()["access_token"]
 
 
+STARTER_ASHAS = {"Sunita Devi": ("UP-BRL-04417", "SC-2208", "SEC-07"), "Kamla Yadav": ("UP-BRL-04418", "SC-2208", "SEC-07"),
+                 "Geeta Kumari": ("UP-BRL-04502", "SC-2215", "SEC-08"), "Rekha Singh": ("UP-BRL-04610", "SC-2230", "SEC-09")}
+
+
+def own_asha_login(client, mother_token: str) -> str:
+    """Log in as the mother's own ASHA (mothers are shared between starter ASHAs who serve the same village)."""
+    name = client.get("/api/v1/asha/assigned", headers=auth(mother_token)).json()["assigned"]["name"]
+    return asha_login(client, *STARTER_ASHAS[name])
+
+
 def admin_login(client) -> str:
     r = client.post("/api/v1/auth/admin/login", json={"email": "admin@test.local", "password": "AdminPass!123"})
     assert r.status_code == 200, r.text

@@ -16,7 +16,7 @@ from pydantic import ValidationError
 from sqlalchemy import text
 
 from app.api.router import api_router
-from app.core import request_ctx
+from app.core import privacy, request_ctx
 from app.core.config import settings
 from app.core.exceptions import AppError
 from app.database.session import SessionLocal, engine
@@ -74,6 +74,7 @@ app.add_middleware(CORSMiddleware, allow_origins=settings.cors_origins, allow_cr
 async def request_context(request: Request, call_next):
     rid = request.headers.get("x-request-id") or uuid.uuid4().hex[:16]
     request_ctx.set_from_request(request.headers, request.url.scheme, request.headers.get("host"))
+    privacy.set_from_headers(request.headers)  # a mother who switched online AI off: no cloud calls for her
     start = time.perf_counter()
     response = await call_next(request)
     response.headers["x-request-id"] = rid

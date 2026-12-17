@@ -45,7 +45,8 @@ Login and Sign Up always start with **Who are you?** (role selection): choose *I
    - **Health Assistant:** text, voice and report upload, with danger-sign safety.
    - **Talk To Me:** private emotional companion.
    - **Health check:** gives one of four care levels with what was noticed and the right facility; the result can be shared with her ASHA as a referral.
-   - **My ASHA:** chat, photos, location, voice notes, and a masked-call code.
+   - **My ASHA:** her ASHA and her backup ASHA (same area). Each has Message (a separate chat with photos, location and voice notes, with a "new" count) and a masked-call code. If another ASHA asks to join her care, or an ASHA helped in her SOS, a card asks her to **Allow** or **Decline**; nothing is shared until she allows. An SOS helper can see her record for 30 days (the date is shown). **Who can see my record** explains this, and **Ask for a different ASHA** tells her ANM.
+   - **My insights** (Home card, or ☰ menu → My insights): what is going well, what needs attention and what is coming up, each with *Why* and a button for the next step. Below it, **What I remember** (turn memory on or off, add something, delete one item or everything) and **My data & privacy** (online AI on/off, backup ASHA full record on/off, who opened my record, download my data). In the Health Assistant she can also say "remember that …" or "forget …" (हिंदी: "… याद रखना", "… भूल जाओ").
    - **Guide:** the week's milestone plus **Ask about week N**: questions by text or voice, answered for her week. It answers
      only pregnancy, birth, newborn and mother-care questions and politely declines anything else.
    - **Nearby care (map):** the **Nearby Care** card on Home (also ☰ menu → Nearby Care, SOS → To Hospital, or a result's

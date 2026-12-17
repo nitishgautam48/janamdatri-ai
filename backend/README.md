@@ -38,7 +38,7 @@ python -m scripts.smoke_test http://localhost:8000 # end-to-end journey over HTT
 ### Tests
 
 ```bash
-pytest                       # SQLite + in-memory store (115 tests)
+pytest                       # SQLite + in-memory store (131 tests)
 
 # Same suite on PostgreSQL + Redis:
 TEST_DATABASE_URL=postgresql+psycopg://…/janamdatri_test TEST_REDIS_URL=redis://localhost:6379/0 pytest
@@ -112,6 +112,11 @@ app/
 - **"Talk To Me" stays private.** Only the mother can read it. If concern is high, her ASHA gets a check-in nudge without any of the conversation, and the mother is told this happened.
 - **Phone numbers are never shown between mother and ASHA.** Calls go through a relay number with a one-time code.
 - **Record-level access.** ASHA workers can only reach mothers assigned to them (primary, backup or registered by them). ASHA access to records is audited.
+- **The mother decides who else sees her record** (`app/asha/consent.py`). Another ASHA's link becomes a request: it must come from her area (same pincode or sub-centre, or within 25 km) and she approves or declines it. An ASHA who answers her SOS gets 30 days of access, then it ends unless the mother keeps her. Every mother sees a notice of who can see her record and can ask her ANM for a different ASHA (SMS to the ANM, at most once a week).
+- **Backup ASHA sees a summary by default.** Her full record opens only when the mother's ASHA is away, after an SOS, danger sign or Immediate Care result (7 days), or if the mother allows it (`backup_full_access`).
+- **Online AI is her choice** (`app/core/privacy.py`). With `ai_cloud` off, no request made for her reaches a cloud model, cloud speech-to-text, Azure voices or cloud OCR; answers come from a local model or the knowledge base.
+- **Transparency and portability:** `GET /users/me/access-log` lists who opened her record; `GET /users/me/export` downloads everything stored about her (DPDP right to access); `DELETE /users/me` erases it, memory included.
+- **Memory only with consent** (`app/memory`): nothing is kept until she says yes; every item is visible and deletable.
 - **Hardening:**
   - OTPs are stored hashed, with expiry, attempt limits and per-number rate limits; they are delivered to the Mailpit inbox.
   - Refresh tokens rotate, and logout revokes tokens.
@@ -127,7 +132,7 @@ app/
 | Auth | `POST /auth/otp/request`, `/auth/mother/signup`, `/auth/mother/login`, `/auth/guest`, `/auth/pin/set`, `/auth/pin/login`, `/auth/asha/verify`, `/auth/asha/login`, `/auth/admin/login`, `/auth/refresh`, `/auth/logout` |
 | Users | `GET/PATCH/DELETE /users/me`, `GET /users`, `PATCH /users/{id}` |
 | Passport | `POST /passport/create`, `GET /passport`, `PUT /passport/update`, `GET /passport/completion`, `POST/DELETE /passport/emergency-contacts` |
-| ASHA | `GET /asha/assigned`, `POST /asha/link`, `GET/PATCH /asha/me`, `GET /asha/dashboard`, `GET /asha/mothers[?filter=anc_due\|follow_up\|high_risk\|visit_today]`, `GET /asha/mothers/{id}`, `POST /asha/mothers/register` |
+| ASHA | `GET /asha/assigned`, `POST /asha/link`, `GET/PATCH /asha/me`, `GET /asha/dashboard`, `GET /asha/mothers[?filter=anc_due\|follow_up\|high_risk\|visit_today]`, `GET /asha/mothers/{id}`, `POST /asha/mothers/register`, `POST /asha/requests/{asha_id}/approve\|decline` (mother), `POST /asha/change-request` (mother) |
 | Visits | `POST /visit/create`, `POST /visit/{id}/voice-note`, `GET /visit/history` |
 | Assistant | `POST /assistant/chat`, `POST /assistant/voice`, `GET /assistant/history`, `POST /assistant/tell-asha` |
 | Voice | `POST /voice/transcribe` |
@@ -136,6 +141,7 @@ app/
 | Assessment | `GET /assessment/symptoms`, `POST /assessment`, `GET /assessment/history`, `GET /assessment/latest`, `GET /assessment/{id}` |
 | Reports | `POST /reports/upload`, `POST /reports/analyze`, `GET /reports/history`, `GET /reports/trends`, `GET /reports/medications`, `GET/DELETE /reports/{id}`, `GET /reports/{id}/file` |
 | ASHA work | `POST /asha/me/location` (area from GPS), `GET /asha/map`, `GET /asha/worklist`, `POST /asha/worklist/{id}/remind`, `POST /asha/worklist/{id}/done`, `GET /asha/report` (json / csv / html), `POST /asha/report/share`, `POST /visit/understand` (visit notes → form) |
+| Memory & insights | `GET /memory`, `PUT /memory/settings`, `POST /memory`, `DELETE /memory/{id}`, `DELETE /memory`, `GET /insights`; privacy: `GET /users/me/access-log`, `GET /users/me/export`, `PATCH /users/me` (`ai_cloud`, `backup_full_access`) |
 | Knowledge | `GET /guide/week`, `POST /guide/ask` (pregnancy-only Q&A with a topic guard), `GET /guide/topics`, `POST /knowledge/query` |
 | GIS | `GET /gis/nearby`, `GET /gis/facilities`, `GET /gis/facilities/{id}`, `GET /gis/recommendation`, `GET /gis/geocode`; admin: `POST/PUT /gis/facilities`, `POST /gis/mappings` |
 | Referral | `POST /referral/generate`, `GET /referral/history`, `GET /referral/{id}`, `GET /referral/{id}/pdf`, `GET /referral/{id}/print`, `GET /referral/shared/{token}`, `PATCH /referral/{id}/status` |

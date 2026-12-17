@@ -1,16 +1,16 @@
 """Mother ↔ ASHA chat works both ways; the ASHA inbox lists every mother she looks after."""
 from __future__ import annotations
 
-from tests.conftest import asha_login, auth, create_passport, signup_mother
+from tests.conftest import auth, create_passport, own_asha_login, signup_mother
 
 API = "/api/v1"
 
 
 def test_mother_writes_asha_reads_and_replies(client):
     token, _ = signup_mother(client, name="Chat Mother")
-    mid = create_passport(client, token, week=22, name="Chat Mother")["mother_id"]  # Rampur → Sunita
+    mid = create_passport(client, token, week=22, name="Chat Mother")["mother_id"]  # Rampur → Sunita or Kamla
     m = auth(token)
-    asha = auth(asha_login(client))
+    asha = auth(own_asha_login(client, token))
     inbox = client.get(f"{API}/messages/conversations", headers=asha).json()["conversations"]
     row = next(c for c in inbox if c["mother_id"] == mid)
     assert row["last_message"] is None and row["unread"] == 0 and row["week"] == 22  # listed before any message

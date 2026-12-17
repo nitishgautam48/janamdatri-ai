@@ -26,15 +26,34 @@ QUICK_ACTIONS = {
 }
 
 
-def conversation(db: Session, p: Principal, mother_id: uuid.UUID | None) -> tuple[Mother, AshaWorker]:
+def team(mother: Mother, db: Session | None = None) -> list[uuid.UUID]:
+    """The ASHA workers a mother can talk to: her ASHA first, then the backup ASHA, then (given ``db``) an ASHA who
+    answered her SOS, for as long as that temporary access lasts."""
+    out: list[uuid.UUID] = []
+    for a in (mother.assigned_asha_id, mother.backup_asha_id):
+        if a and a not in out:
+            out.append(a)
+    if db is not None:
+        from app.asha.consent import responders
+
+        out += [a.id for a, _ in responders(db, mother) if a.id not in out]
+    return out
+
+
+def conversation(db: Session, p: Principal, mother_id: uuid.UUID | None,
+                 asha_id: uuid.UUID | None = None) -> tuple[Mother, AshaWorker]:
+    """The thread a request acts on. Each mother–ASHA pair has its own thread; a mother picks the ASHA with
+    ``asha_id`` (her ASHA by default), an ASHA picks the mother with ``mother_id``."""
     if p.role == Role.MOTHER:
         mother = get_current_mother(db, p)
-        asha_id = mother.assigned_asha_id or mother.backup_asha_id
-        if not asha_id:
+        ids = team(mother, db)
+        if not ids:
             raise NotFound("No ASHA worker near you has joined yet. You'll be connected automatically when one does; "
                            "for help now use the Health Assistant or SOS (108).",
                            code="asha_not_assigned")
-        return mother, db.get(AshaWorker, asha_id)
+        if asha_id and asha_id not in ids:
+            raise Forbidden("You can message only your own ASHA workers", code="not_your_asha")
+        return mother, db.get(AshaWorker, asha_id or ids[0])
     if p.role == Role.ASHA:
         asha = get_current_asha(db, p)
         if not mother_id:
@@ -78,7 +97,8 @@ def send(db: Session, p: Principal, mother: Mother, asha: AshaWorker, *, message
     urgent = quick == "emergency_help"
     notify(db, recipient, NotificationType.EMERGENCY if urgent else NotificationType.ASHA_MESSAGE,
            f"{'URGENT · ' if urgent else ''}Message from {sender_name}", (preview or "")[:140],
-           data={"mother_id": str(mother.id), "kind": "message"}, priority="urgent" if urgent else "normal",
+           data={"mother_id": str(mother.id), "asha_id": str(asha.id), "kind": "message"},
+           priority="urgent" if urgent else "normal",
            sms=urgent)
     return m
 

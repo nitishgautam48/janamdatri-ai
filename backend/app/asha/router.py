@@ -9,15 +9,17 @@ from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 
 from app.api.deps import DB, CurrentAsha, CurrentMother, CurrentPrincipal, asha_can_access, get_current_mother
-from app.asha import area, report, service, worklist
-from app.asha.assignment import assign_asha, reason_text
+from app.asha import area, consent, report, service, worklist
+from app.asha.assignment import MAX_DISTANCE_KM, assign_asha, reason_text
 from app.core.audit import audit
-from app.core.enums import MessageType, Role
+from app.core.enums import MessageType, NotificationType, Role
 from app.core.exceptions import Conflict, Forbidden, NotFound, ValidationFailed
 from app.core.security import normalize_phone
 from app.database.models import AshaWorker, Mother, User
+from app.gis.service import haversine_km, mother_location
 from app.messaging import service as messaging
 from app.messaging.service import presence
+from app.notifications.service import notify
 from app.notifications.sms import send_sms
 from app.passport import service as passport_service
 from app.passport.schemas import AboutYou, PassportIn, PregnancyIn
@@ -61,6 +63,16 @@ def asha_public(a: AshaWorker | None, mother: Mother | None = None) -> dict | No
             "phone": "hidden", "contact": {"message": "/api/v1/messages/send", "secure_call": "/api/v1/messages/call"}}
 
 
+def _in_area(db, asha: AshaWorker, mother: Mother) -> bool:
+    """A link request must come from her area: same pincode or sub-centre, or within MAX_DISTANCE_KM."""
+    if (asha.pincode and asha.pincode == mother.pincode) or (
+            asha.sub_centre_code and asha.sub_centre_code == mother.sub_centre_code):
+        return True
+    loc = mother_location(db, mother)
+    return bool(loc and asha.latitude is not None
+                and haversine_km(asha.latitude, asha.longitude, loc.latitude, loc.longitude) <= MAX_DISTANCE_KM)
+
+
 @router.get("/assigned")
 def assigned(db: DB, mother: CurrentMother):
     """The mother's ASHA (and backup). Phone numbers are never shown; use messages or secure call."""
@@ -69,17 +81,62 @@ def assigned(db: DB, mother: CurrentMother):
         db.commit()
     a = db.get(AshaWorker, mother.assigned_asha_id) if mother.assigned_asha_id else None
     b = db.get(AshaWorker, mother.backup_asha_id) if mother.backup_asha_id else None
+    say = {"requests": consent.pending(mother),
+           "responders": [{**asha_public(r, mother), "access_until": until} for r, until in consent.responders(db, mother)],
+           "privacy_notice": consent.NOTICE, "privacy_notice_hi": consent.NOTICE_HI,
+           "change_request_allowed": consent.change_request_allowed(mother)}
     if not a:
-        return {"assigned": None, "backup": None,
+        return {**say, "assigned": None, "backup": None,
                 "message": ("No ASHA worker has joined the app near you yet. You will be connected automatically as soon "
                             "as one does. Meanwhile the Health Assistant and SOS (108) are always available."
                             if mother.village or mother.pincode or mother.latitude is not None else
                             "Add your village or pincode to your passport and we'll match you with your ASHA."),
                 "message_hi": ("आपके पास अभी कोई आशा दीदी ऐप से नहीं जुड़ी हैं। जैसे ही कोई जुड़ेंगी, आप अपने-आप जुड़ जाएँगी। "
                                "तब तक स्वास्थ्य सहायक और SOS (108) हमेशा उपलब्ध हैं।")}
-    return {"assigned": asha_public(a, mother), "backup": asha_public(b, mother),
+    return {**say, "assigned": asha_public(a, mother), "backup": asha_public(b, mother),
             "matched_by": mother.assignment_reason, "privacy": "Your phone number remains private.",
             "privacy_hi": "आपका नंबर निजी रहेगा।"}
+
+
+@router.post("/requests/{asha_id}/{decision}")
+def answer_request(asha_id: uuid.UUID, decision: Literal["approve", "decline"], db: DB, mother: CurrentMother):
+    """The mother approves or declines an ASHA who asked to join her care team (link request or SOS responder)."""
+    res = consent.answer(db, mother, asha_id, decision == "approve")
+    if not res:
+        raise NotFound("This request has expired or was already answered", code="request_not_found")
+    audit(db, mother.user_id, f"asha.request.{decision}", "mother", mother.id, asha_id=str(asha_id))
+    a = db.get(AshaWorker, asha_id)
+    if a and a.user_id:
+        notify(db, a.user_id, NotificationType.ASHA_MESSAGE,
+               f"{mother.name or 'A mother'} {'approved' if decision == 'approve' else 'declined'} your request",
+               "You can now see her record and message her." if decision == "approve" else "You won't see her record.",
+               data={"mother_id": str(mother.id), "kind": "asha_request"})
+    db.commit()
+    return assigned(db, mother)
+
+
+class ChangeIn(BaseModel):
+    reason: str | None = Field(None, max_length=300)
+
+
+@router.post("/change-request")
+def change_request(body: ChangeIn, db: DB, mother: CurrentMother):
+    """The mother asks for a different ASHA. Her ANM is told by SMS; nothing changes until the ANM acts."""
+    if not consent.change_request_allowed(mother):
+        raise ValidationFailed("You already asked this week. Your ANM will contact you.", code="change_request_recent")
+    a = db.get(AshaWorker, mother.assigned_asha_id) if mother.assigned_asha_id else None
+    anm = a.anm_phone if a else None
+    if anm:
+        send_sms(anm, f"Janamdatri: {mother.name or 'A mother'} ({mother.village or mother.pincode or 'your area'}) asks for "
+                      f"a different ASHA than {a.name}." + (f" Reason: {body.reason.strip()[:200]}" if body.reason else ""))
+    consent.mark_change_request(mother)
+    audit(db, mother.user_id, "asha.change_request", "mother", mother.id, anm_told=bool(anm))
+    db.commit()
+    return {"sent": True, "anm_told": bool(anm),
+            "message": "Your request was sent to your ANM, who will contact you." if anm else
+                       "Your request was recorded. Please also tell your ANM or the PHC.",
+            "message_hi": "आपका अनुरोध आपकी ANM को भेजा गया, वे आपसे संपर्क करेंगी।" if anm else
+                          "आपका अनुरोध दर्ज हुआ। कृपया अपनी ANM या PHC को भी बताएँ।"}
 
 
 @router.post("/link")
@@ -111,16 +168,33 @@ def link(body: LinkIn, db: DB, p: CurrentPrincipal):
             mother = u.mother if u else None
         if not mother:
             raise NotFound("Mother not found")
-        if body.as_backup:
-            mother.backup_asha_id = asha.id
-        elif mother.assigned_asha_id and mother.assigned_asha_id != asha.id:
-            raise Conflict("This mother already has an assigned ASHA; link as backup or ask your ANM to transfer")
-        else:
+        if asha.id in (mother.assigned_asha_id, mother.backup_asha_id):
+            return {"linked": True, "role": "primary" if mother.assigned_asha_id == asha.id else "backup",
+                    "mother": service.mother_row(db, mother, asha)}
+        if not _in_area(db, asha, mother):
+            raise Forbidden("This mother is not in your area. Her own ASHA or your ANM can help her.", code="not_in_your_area")
+        if not mother.assigned_asha_id and not mother.user_id:  # registered on paper only: nobody to ask yet
             mother.assigned_asha_id = asha.id
             mother.assignment_reason = "Linked by ASHA"
-        audit(db, p.id, "asha.link", "mother", mother.id, as_backup=body.as_backup)
+            audit(db, p.id, "asha.link", "mother", mother.id)
+            db.commit()
+            return {"linked": True, "role": "primary", "mother": service.mother_row(db, mother, asha)}
+        # She has an app account: she decides. Nothing is shared until she approves.
+        if mother.assigned_asha_id and mother.backup_asha_id:
+            other = db.get(AshaWorker, mother.assigned_asha_id)
+            raise Conflict(f"{mother.name or 'This mother'} already has an ASHA ({other.name if other else 'assigned'}) and a "
+                           "backup ASHA. Ask your ANM to transfer her.", code="asha_team_full")
+        req = consent.add_request(mother, asha, "link")
+        notify(db, mother.user_id, NotificationType.ASHA_MESSAGE, "An ASHA worker asks to join your care",
+               f"{asha.name} ({asha.sub_centre_name or asha.sub_centre_code or 'your area'}) asks to be your "
+               f"{'ASHA' if req['role'] == 'primary' else 'backup ASHA'}. Open My ASHA to allow or decline.",
+               data={"kind": "asha_request", "asha_id": str(asha.id)})
+        audit(db, p.id, "asha.link_request", "mother", mother.id, role=req["role"])
         db.commit()
-        return {"linked": True, "mother": service.mother_row(db, mother, asha)}
+        return {"linked": False, "pending": True, "role": req["role"],
+                "message": f"Request sent. {mother.name or 'The mother'} will see it in her app; you can see her record "
+                           "once she approves.",
+                "message_hi": "अनुरोध भेजा गया। माँ की मंज़ूरी के बाद ही आप उनका रिकॉर्ड देख पाएँगी।"}
     raise Forbidden("Not available for this account type")
 
 
@@ -267,10 +341,12 @@ def mother_detail(mother_id: uuid.UUID, db: DB, p: CurrentPrincipal, asha: Curre
     mother = db.get(Mother, mother_id)
     if not mother or not asha_can_access(asha, mother):
         raise Forbidden("This mother is not assigned to you")
-    audit(db, p.id, "mother.view", "mother", mother.id)
+    access = consent.record_access(asha, mother) or "summary"
+    audit(db, p.id, "mother.view" if access == "full" else "mother.view_summary", "mother", mother.id)
     db.commit()
-    return {"summary": service.mother_row(db, mother, asha),
-            "passport": passport_service.passport_view(db, mother, Role.ASHA) if mother.passport else None}
+    return {"summary": service.mother_row(db, mother, asha), "access": access,
+            "access_note": None if access == "full" else consent.SUMMARY_ONLY,
+            "passport": passport_service.passport_view(db, mother, Role.ASHA) if mother.passport and access == "full" else None}
 
 
 @router.post("/mothers/register", status_code=status.HTTP_201_CREATED)

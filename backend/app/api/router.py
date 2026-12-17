@@ -14,6 +14,7 @@ from app.emotional.router import router as emotional
 from app.gis.router import router as gis
 from app.knowledge.router import guide_router
 from app.knowledge.router import router as knowledge
+from app.memory.router import router as memory
 from app.messaging.router import router as messaging
 from app.notifications.router import router as notifications
 from app.passport.router import router as passport
@@ -25,5 +26,5 @@ from app.voice.router import router as voice
 
 api_router = APIRouter()
 for r in (auth, users, passport, asha, assistant, voice, companion, emotional, assessment, reports, knowledge,
-          guide_router, gis, referral, emergency, messaging, visits, notifications, analytics):
+          guide_router, gis, referral, emergency, messaging, visits, notifications, analytics, memory):
     api_router.include_router(r)

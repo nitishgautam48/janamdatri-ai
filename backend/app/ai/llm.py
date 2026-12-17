@@ -27,6 +27,7 @@ import httpx
 
 from app.ai import redact, usage
 from app.core.config import settings
+from app.core.privacy import cloud_allowed
 
 log = logging.getLogger(__name__)
 
@@ -210,7 +211,7 @@ class RoutedLLM:
 
     @property
     def available(self) -> bool:
-        return any(isinstance(r, CloudClient) for r in self.routes) or (
+        return (cloud_allowed() and any(isinstance(r, CloudClient) for r in self.routes)) or (
             any(isinstance(r, LLMClient) for r in self.routes) and self._local_up())
 
     def _local_up(self) -> bool:
@@ -232,6 +233,8 @@ class RoutedLLM:
         for route in self.routes:
             if isinstance(route, LLMClient) and not self._local_up():
                 continue
+            if isinstance(route, CloudClient) and not cloud_allowed():
+                continue  # she switched online AI off: local model or knowledge base only
             out = route.generate(messages, temperature=temperature, max_tokens=max_tokens)
             if out:
                 self.used_model = getattr(route, "tag", route.model)

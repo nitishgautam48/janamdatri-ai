@@ -9,12 +9,13 @@ from pydantic import BaseModel, Field
 from sqlalchemy import select
 
 from app.ai.whisper import get_whisper
-from app.api.deps import DB, CurrentAsha, CurrentPrincipal
+from app.api.deps import DB, CurrentPrincipal, get_current_asha, get_current_mother
+from app.asha import consent
 from app.core.enums import MessageType
 from app.core.exceptions import Forbidden, NotFound, ValidationFailed
 from app.core.pregnancy import gestational_week
 from app.core.storage import AUDIO_TYPES, IMAGE_TYPES, absolute_path, save_upload
-from app.database.models import Message, Mother
+from app.database.models import AshaWorker, Message, Mother
 from app.messaging import service
 from app.passport.service import asha_brief
 
@@ -23,6 +24,7 @@ router = APIRouter(prefix="/messages", tags=["Mother ↔ ASHA Messaging"])
 
 class SendIn(BaseModel):
     mother_id: uuid.UUID | None = Field(None, description="Required for ASHA workers")
+    asha_id: uuid.UUID | None = Field(None, description="Mothers: which of her ASHA workers (default: her ASHA)")
     body: str | None = Field(None, max_length=4000)
     message_type: MessageType = MessageType.TEXT
     report_id: uuid.UUID | None = None
@@ -32,6 +34,7 @@ class SendIn(BaseModel):
 
 class LocationIn(BaseModel):
     mother_id: uuid.UUID | None = None
+    asha_id: uuid.UUID | None = None
     latitude: float = Field(ge=-90, le=90)
     longitude: float = Field(ge=-180, le=180)
     label: str | None = Field(None, max_length=200)
@@ -39,6 +42,7 @@ class LocationIn(BaseModel):
 
 class CallIn(BaseModel):
     mother_id: uuid.UUID | None = None
+    asha_id: uuid.UUID | None = None
 
 
 @router.get("/quick-actions")
@@ -48,7 +52,7 @@ def quick_actions():
 
 @router.post("/send", status_code=status.HTTP_201_CREATED)
 def send(body: SendIn, db: DB, p: CurrentPrincipal):
-    mother, asha = service.conversation(db, p, body.mother_id)
+    mother, asha = service.conversation(db, p, body.mother_id, body.asha_id)
     mtype = body.message_type
     if body.report_id and mtype == MessageType.TEXT:
         mtype = MessageType.REPORT
@@ -66,8 +70,9 @@ def send(body: SendIn, db: DB, p: CurrentPrincipal):
 
 @router.post("/voice", status_code=status.HTTP_201_CREATED)
 async def voice(db: DB, p: CurrentPrincipal, file: UploadFile = File(...), mother_id: uuid.UUID | None = Form(None),
-                duration_seconds: float | None = Form(None), transcribe: bool = Form(True)):
-    mother, asha = service.conversation(db, p, mother_id)
+                duration_seconds: float | None = Form(None), transcribe: bool = Form(True),
+                asha_id: uuid.UUID | None = Form(None)):
+    mother, asha = service.conversation(db, p, mother_id, asha_id)
     rel, _, ctype = await save_upload(file, f"messages/{mother.id}", AUDIO_TYPES)
     transcript = None
     if transcribe:
@@ -82,8 +87,8 @@ async def voice(db: DB, p: CurrentPrincipal, file: UploadFile = File(...), mothe
 
 @router.post("/image", status_code=status.HTTP_201_CREATED)
 async def image(db: DB, p: CurrentPrincipal, file: UploadFile = File(...), mother_id: uuid.UUID | None = Form(None),
-                caption: str | None = Form(None)):
-    mother, asha = service.conversation(db, p, mother_id)
+                caption: str | None = Form(None), asha_id: uuid.UUID | None = Form(None)):
+    mother, asha = service.conversation(db, p, mother_id, asha_id)
     rel, _, ctype = await save_upload(file, f"messages/{mother.id}", IMAGE_TYPES)
     m = service.send(db, p, mother, asha, message_type=MessageType.IMAGE, body=caption, attachment_path=rel,
                      attachment_content_type=ctype)
@@ -93,7 +98,7 @@ async def image(db: DB, p: CurrentPrincipal, file: UploadFile = File(...), mothe
 
 @router.post("/location", status_code=status.HTTP_201_CREATED)
 def location(body: LocationIn, db: DB, p: CurrentPrincipal):
-    mother, asha = service.conversation(db, p, body.mother_id)
+    mother, asha = service.conversation(db, p, body.mother_id, body.asha_id)
     m = service.send(db, p, mother, asha, message_type=MessageType.LOCATION, body=body.label or "Shared location",
                      latitude=body.latitude, longitude=body.longitude)
     db.commit()
@@ -102,8 +107,8 @@ def location(body: LocationIn, db: DB, p: CurrentPrincipal):
 
 @router.get("/history")
 def history(db: DB, p: CurrentPrincipal, mother_id: uuid.UUID | None = Query(None),
-            before: datetime | None = None, limit: int = Query(50, le=200)):
-    mother, asha = service.conversation(db, p, mother_id)
+            before: datetime | None = None, limit: int = Query(50, le=200), asha_id: uuid.UUID | None = Query(None)):
+    mother, asha = service.conversation(db, p, mother_id, asha_id)
     rows = service.history(db, p, mother, asha, limit, before)
     counterpart = ({**asha_brief(asha), "presence": service.presence(asha), "phone": "hidden"} if p.role == "mother"
                    else {"mother_id": str(mother.id), "name": mother.name, "phone": "hidden"})
@@ -111,9 +116,26 @@ def history(db: DB, p: CurrentPrincipal, mother_id: uuid.UUID | None = Query(Non
 
 
 @router.get("/conversations")
-def conversations(db: DB, asha: CurrentAsha):
-    """ASHA inbox: every mother she looks after, with the last message and unread count (unread first, then latest,
-    then mothers she has not chatted with yet, so she can start a conversation)."""
+def conversations(db: DB, p: CurrentPrincipal):
+    """Inbox. ASHA: every mother she looks after, with the last message and unread count (unread first, then
+    latest, then mothers she has not chatted with yet, so she can start a conversation). Mother: her ASHA and her
+    backup ASHA, each a separate thread."""
+    if p.role == "mother":
+        mother = get_current_mother(db, p)
+        rows = []
+        core = service.team(mother)
+        for i, aid in enumerate(service.team(mother, db)):
+            a = db.get(AshaWorker, aid)
+            last = db.scalar(select(Message).where(Message.mother_id == mother.id, Message.asha_id == aid)
+                             .order_by(Message.created_at.desc()))
+            rows.append({"asha_id": str(aid), "name": a.name,
+                         "role": ("primary" if i == 0 else "backup") if aid in core else "sos",
+                         "access_until": None if aid in core else consent.responder_access(db, a, mother),
+                         "presence": service.presence(a), "sub_centre": a.sub_centre_name or a.sub_centre_code,
+                         "last_message": service.message_dict(last, "mother") if last else None,
+                         "unread": service.unread_count(db, mother.id, aid, "mother") if last else 0})
+        return {"conversations": rows, "unread_total": sum(r["unread"] for r in rows)}
+    asha = get_current_asha(db, p)
     mothers = db.scalars(select(Mother).where((Mother.assigned_asha_id == asha.id) | (Mother.backup_asha_id == asha.id))).all()
     out = []
     for mo in mothers:
@@ -121,7 +143,7 @@ def conversations(db: DB, asha: CurrentAsha):
                          .order_by(Message.created_at.desc()))
         week = gestational_week(mo.pregnancy.lmp) if mo.pregnancy and mo.pregnancy.lmp else None
         out.append({"mother_id": str(mo.id), "name": mo.name, "village": mo.village, "week": week,
-                    "has_app": mo.user_id is not None,
+                    "has_app": mo.user_id is not None, "is_backup": mo.assigned_asha_id != asha.id,
                     "last_message": service.message_dict(last, "asha") if last else None,
                     "unread": service.unread_count(db, mo.id, asha.id, "asha") if last else 0})
     out.sort(key=lambda c: (-c["unread"], c["last_message"] is None,
@@ -132,7 +154,7 @@ def conversations(db: DB, asha: CurrentAsha):
 @router.post("/call")
 def call(body: CallIn, db: DB, p: CurrentPrincipal):
     """Secure, number-masked call through the relay."""
-    mother, asha = service.conversation(db, p, body.mother_id)
+    mother, asha = service.conversation(db, p, body.mother_id, body.asha_id)
     return service.start_relay_call(db, p, mother, asha)
 
 
@@ -141,7 +163,7 @@ def attachment(message_id: uuid.UUID, db: DB, p: CurrentPrincipal):
     m = db.get(Message, message_id)
     if not m or not m.attachment_path:
         raise NotFound("Attachment not found")
-    mother, asha = service.conversation(db, p, m.mother_id)
+    mother, asha = service.conversation(db, p, m.mother_id, m.asha_id if p.role == "mother" else None)
     if m.mother_id != mother.id or m.asha_id != asha.id:
         raise Forbidden("Not your conversation")
     return FileResponse(absolute_path(m.attachment_path), media_type=m.attachment_content_type)

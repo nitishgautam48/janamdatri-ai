@@ -173,6 +173,10 @@ def worklist(db: Session, asha: AshaWorker, lat: float | None = None, lon: float
         pr = prioritise(db, m, today, tasks)
         if not tasks and pr["score"] < 30:
             continue
+        if m.backup_asha_id == asha.id and m.assigned_asha_id != asha.id and pr["band"] != "critical":
+            primary = db.get(AshaWorker, m.assigned_asha_id) if m.assigned_asha_id else None
+            if primary and primary.available:
+                continue  # her own ASHA has her today; the backup steps in for emergencies or when she is away
         if not tasks:  # high score from her records alone (e.g. low Hb, high BP): ask the ASHA to check on her
             top = pr["reasons"][0]
             tasks = [_task("check", 3, f"Check on her: {top['text']}", f"हाल पूछें: {top['text_hi']}")]

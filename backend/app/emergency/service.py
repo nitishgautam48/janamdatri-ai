@@ -144,6 +144,10 @@ def acknowledge(db: Session, ev: EmergencyEvent, user_id, asha: AshaWorker | Non
     ev.escalation_chain = chain
     if ev.mother_id:
         mother = db.get(Mother, ev.mother_id)
+        if mother and asha and mother.backup_asha_id is None:
+            from app.asha.consent import add_request
+
+            add_request(mother, asha, "sos")  # she may keep this ASHA; until then access ends after 30 days
         if mother and mother.user_id:
             notify(db, mother.user_id, NotificationType.EMERGENCY, "Help is on the way",
                    f"{asha.name if asha else 'Your health worker'} has seen your alert and is responding.",

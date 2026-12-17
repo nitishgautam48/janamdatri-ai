@@ -20,6 +20,7 @@ import httpx
 
 from app.ai import usage
 from app.core.config import settings
+from app.core.privacy import cloud_allowed
 
 log = logging.getLogger(__name__)
 
@@ -136,9 +137,9 @@ class WhisperService:
         if p != "auto":
             return [p]
         out = []
-        if settings.groq_api_key:
+        if settings.groq_api_key and cloud_allowed():
             out.append("groq")
-        if settings.azure_speech_key and shutil.which("ffmpeg"):
+        if settings.azure_speech_key and shutil.which("ffmpeg") and cloud_allowed():
             out.append("azure")
         if self._local_installed():
             out.append("faster_whisper")

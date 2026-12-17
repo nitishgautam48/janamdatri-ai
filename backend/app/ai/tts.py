@@ -19,6 +19,7 @@ import httpx
 
 from app.ai import usage
 from app.core.config import settings
+from app.core.privacy import cloud_allowed
 
 log = logging.getLogger(__name__)
 _models: dict[str, object] = {}
@@ -114,7 +115,7 @@ def speak(text: str, lang: str = "en") -> bytes | None:
         cached = _cache_dir() / f"{key}.{ext}"
         if cached.exists():
             return cached.read_bytes()
-    if azure_ready():
+    if azure_ready() and cloud_allowed():
         audio = _azure(text, lang)
         if audio:
             (_cache_dir() / f"{key}.mp3").write_bytes(audio)

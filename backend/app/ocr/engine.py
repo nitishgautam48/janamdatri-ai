@@ -24,6 +24,7 @@ import httpx
 
 from app.ai import usage
 from app.core.config import settings
+from app.core.privacy import cloud_allowed
 
 log = logging.getLogger(__name__)
 _paddle = None
@@ -93,7 +94,7 @@ VISION_PROMPT = ("Transcribe all the text in this medical / lab report image exa
 
 
 def _cloud_ok() -> bool:
-    return settings.ocr_cloud_enabled and settings.ocr_provider in ("auto", "gemini", "ocrspace")
+    return settings.ocr_cloud_enabled and settings.ocr_provider in ("auto", "gemini", "ocrspace") and cloud_allowed()
 
 
 def _gemini_image(path: str) -> str:

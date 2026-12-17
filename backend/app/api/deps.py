@@ -115,14 +115,18 @@ CurrentAsha = Annotated[AshaWorker, Depends(get_current_asha)]
 
 
 def asha_can_access(asha: AshaWorker, mother: Mother) -> bool:
-    return asha.id in (mother.assigned_asha_id, mother.backup_asha_id, mother.registered_by_asha_id)
+    """Her ASHA, her backup ASHA, the ASHA who registered her, and for 30 days an ASHA who answered her SOS."""
+    from app.asha.consent import sos_access
+
+    return asha.id in (mother.assigned_asha_id, mother.backup_asha_id, mother.registered_by_asha_id) or sos_access(asha, mother)
 
 
 def resolve_mother(db: Session, p: Principal, mother_id: uuid.UUID | None) -> Mother:
     """The mother a request acts on.
 
-    Mothers always act on themselves. ASHA workers must pass ``mother_id`` for a mother
-    assigned to them (primary or backup). Admins may act on any mother.
+    Mothers always act on themselves. ASHA workers must pass ``mother_id`` for a mother whose full record they may
+    open (``app.asha.consent.record_access``): her ASHA always, her backup ASHA only when needed. Admins may act on
+    any mother.
     """
     if p.role == Role.MOTHER:
         mother = get_current_mother(db, p)
@@ -135,8 +139,14 @@ def resolve_mother(db: Session, p: Principal, mother_id: uuid.UUID | None) -> Mo
         mother = db.get(Mother, mother_id)
         if not mother:
             raise NotFound("Mother not found", code="mother_not_found")
-        if p.role == Role.ASHA and not asha_can_access(get_current_asha(db, p), mother):
-            raise Forbidden("This mother is not assigned to you")
+        if p.role == Role.ASHA:
+            from app.asha.consent import SUMMARY_ONLY, record_access
+
+            access = record_access(get_current_asha(db, p), mother)
+            if access is None:
+                raise Forbidden("This mother is not assigned to you")
+            if access == "summary":
+                raise Forbidden(SUMMARY_ONLY, code="summary_only")
         return mother
     raise Forbidden("Create a free account to use this feature", code="guest_forbidden")
 

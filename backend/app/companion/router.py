@@ -11,6 +11,8 @@ from app.api.deps import DB, CurrentPrincipal, resolve_mother
 from app.companion import dayplan, service
 from app.core.exceptions import NotFound, ValidationFailed
 from app.core.ratelimit import limit
+from app.memory import extract as memory_extract
+from app.memory import store as memory
 
 router = APIRouter(prefix="/companion", tags=["Pregnancy Companion"])
 
@@ -130,7 +132,12 @@ def chat_state(db: DB, p: CurrentPrincipal, language: str | None = Query(None)):
 def chat(body: ChatIn, db: DB, p: CurrentPrincipal):
     """Tell the companion how today should look; it asks back, builds the plan around her day and edits it on request."""
     mother = resolve_mother(db, p, None)
-    return dayplan.chat(db, mother, _today(), body.message, body.language, body.input_mode)
+    out = dayplan.chat(db, mother, _today(), body.message, body.language, body.input_mode)
+    if mother.user and memory.enabled(mother.user):  # food habits, help at home… told while planning her day
+        for fact in memory_extract.facts(body.message):
+            memory.upsert(mother.user, fact)
+        db.commit()
+    return out
 
 
 def _edit(db, mother, change) -> dict:

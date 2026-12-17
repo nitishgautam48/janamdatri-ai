@@ -16,6 +16,8 @@ from app.assistant.context import mother_profile
 from app.core.enums import NotificationType, Role
 from app.database.models import AshaWorker, ConversationMessage, Mother, Report
 from app.knowledge.service import get_kb, source_ref
+from app.memory import extract as memory_extract
+from app.memory import store as memory
 from app.notifications.service import notify
 
 HISTORY_TURNS = 6
@@ -104,6 +106,51 @@ def _fallback_answer(profile: dict, message: str, hits: list, lang: str) -> str:
     return _warm(profile, message, "\n\n".join(parts), lang)
 
 
+IRON_Q = re.compile(r"iron|hemoglobin|haemoglobin|anaemi|anemi|khoon ki kami|खून की कमी|आयरन|food|eat|diet|khana|खाना|nutrition", re.I)
+
+
+def _memory_note(items: list[dict], message: str, lang: str) -> str | None:
+    """What she told us before, when it changes the advice (no model needed)."""
+    hi = lang == "hi"
+    keys = {i["key"] for i in items}
+    if IRON_Q.search(message) and "food:vegetarian" in keys:
+        return ("आपने बताया था कि आप शाकाहारी हैं, इसलिए आयरन के लिए: पालक, चना, राजमा, गुड़, तिल, सोयाबीन, और साथ में नींबू या आँवला।"
+                if hi else "You told me you're vegetarian, so for iron: palak, chana, rajma, gud, til and soybean, with lemon or amla "
+                           "alongside to absorb it better.")
+    allergies = [i["text"] for i in items if i["kind"] == "allergy"]
+    if allergies and IRON_Q.search(message):
+        return ("याद रखें: " + ", ".join(i.get("text_hi") or i["text"] for i in items if i["kind"] == "allergy") + "।") if hi else \
+               "Remember: " + "; ".join(allergies).lower() + "."
+    for i in items:
+        if i["kind"] == "symptom" and memory.recent(i, 14) >= 3 and memory_extract.SYMPTOMS.get(i["key"].split(":", 1)[1]):
+            rx = memory_extract.SYMPTOMS[i["key"].split(":", 1)[1]][0]
+            if re.search(rx, message, re.I):
+                return (f"आपने पिछले 2 हफ़्तों में {memory.recent(i, 14)} दिन {i.get('text_hi') or i['text']} बताया है। यह बार-बार हो रहा है, इसलिए "
+                        "हेल्थ चेक करें और आशा दीदी को बताएँ।") if hi else \
+                       (f"You've mentioned {i['text'].lower()} on {memory.recent(i, 14)} days in the last 2 weeks. Since it keeps coming "
+                        "back, please do a health check and tell your ASHA.")
+    return None
+
+
+def _memory_reply(db: Session, user, cmd: tuple[str, str], lang: str) -> str:
+    hi = lang == "hi"
+    kind, what = cmd
+    if kind == "forget":
+        gone = memory.forget_matching(user, what)
+        if not gone:
+            return ("मुझे इस बारे में कुछ याद नहीं था।" if hi else "I didn't have anything like that remembered.")
+        names = ", ".join((g.get("text_hi") if hi else g["text"]) or g["text"] for g in gone)
+        return (f"ठीक है, मैंने भुला दिया: {names}।" if hi else f"Done, I've forgotten: {names}.")
+    if memory.state(user)["enabled"] is False:
+        return ("याद रखना अभी बंद है। 'मेरी जानकारी' में इसे चालू करें, फिर मैं याद रख पाऊँगी।" if hi else
+                "Memory is off. Turn it on in My insights and I'll remember things for you.")
+    memory.set_enabled(user, True)
+    saved = [memory.upsert(user, {**f, "source": "you_said"}) for f in (memory_extract.facts(what) or [memory_extract.note(what)])]
+    names = ", ".join((s.get("text_hi") if hi else s["text"]) or s["text"] for s in saved)
+    return (f"ज़रूर, मैं याद रखूँगी: {names}। आप इसे 'मेरी जानकारी' में देख या मिटा सकती हैं।" if hi else
+            f"Sure, I'll remember: {names}. You can see or delete it any time in My insights.")
+
+
 def _actions(check, profile: dict, hits: list, is_mother: bool) -> list[dict]:
     acts: list[dict] = []
     if check.emergency or check.self_harm:
@@ -128,6 +175,21 @@ def chat(db: Session, p: Principal, mother: Mother | None, message: str, thread_
     check = check_message(message)
     profile = mother_profile(db, mother)
     thread_id = thread_id or uuid.uuid4()
+    user = mother.user if mother and p.role == Role.MOTHER else None
+
+    # "Remember …" / "Forget …": her memory, handled here without a model
+    cmd = memory_extract.command(message) if user and not check.emergency else None
+    if cmd:
+        reply = _memory_reply(db, user, cmd, lang)
+        for role, text in (("user", message), ("assistant", reply)):
+            db.add(ConversationMessage(user_id=p.user.id, mother_id=mother.id, channel="assistant", thread_id=thread_id, role=role,
+                                       content=text, language=lang, input_mode=input_mode if role == "user" else "text"))
+        db.commit()
+        return {"thread_id": thread_id, "reply": reply, "language": lang, "generated_by": "memory",
+                "safety": {"emergency": False, "danger_signs": [], "self_harm": False}, "asha_notified": False, "sources": [],
+                "actions": [{"type": "insights", "label": "What I remember", "label_hi": "मुझे क्या याद है"}],
+                "quick_questions": QUICK_QUESTIONS, "saved": True}
+    remembered = memory.relevant(user, message)
 
     # Report questions are answered from her latest analysed report (of the type she names, if any).
     report_answer = None
@@ -151,6 +213,8 @@ def chat(db: Session, p: Principal, mother: Mother | None, message: str, thread_
     elif llm.available:
         msgs = [ChatMessage("system", ASSISTANT_SYSTEM.format(language="Hindi" if lang == "hi" else "English")
                             + "\n\nHer health details:\n" + format_profile(profile)
+                            + ("\n\nWhat she told you before (use it only where it helps this answer):\n" + memory.for_prompt(remembered)
+                               if remembered else "")
                             + "\n\nContext:\n" + format_context([h.doc for h in hits]))]
         msgs += [ChatMessage(m.role, m.content) for m in history]
         msgs.append(ChatMessage("user", message))
@@ -159,7 +223,13 @@ def chat(db: Session, p: Principal, mother: Mother | None, message: str, thread_
             generated_by = "ai"
     if not raw:
         raw = _fallback_answer(profile, message, hits, lang)
+        note = _memory_note(remembered, message, lang) if remembered else None
+        if note:
+            raw = raw.replace("\n\n", f"\n\n{note}\n\n", 1) if "\n\n" in raw else f"{note}\n\n{raw}"
     reply = apply(raw, check, lang, disclaimer=not report_answer)
+    if user and memory.enabled(user):  # learn from what she said (only with her consent)
+        for fact in memory_extract.facts(message):
+            memory.upsert(user, fact)
 
     asha_notified = False
     if mother and check.emergency and mother.assigned_asha_id:

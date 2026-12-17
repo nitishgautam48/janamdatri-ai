@@ -9,7 +9,7 @@
 ![Python](https://img.shields.io/badge/Python-3.11%20%7C%203.12%20%7C%203.13-3776AB?logo=python&logoColor=white)
 ![FastAPI](https://img.shields.io/badge/FastAPI-API-009688?logo=fastapi&logoColor=white)
 ![Docker](https://img.shields.io/badge/Docker-compose-2496ED?logo=docker&logoColor=white)
-![Tests](https://img.shields.io/badge/tests-115%20passing-2ea44f)
+![Tests](https://img.shields.io/badge/tests-131%20passing-2ea44f)
 ![Languages](https://img.shields.io/badge/UI-%E0%A4%B9%E0%A4%BF%E0%A4%82%E0%A4%A6%E0%A5%80%20%7C%20English-F97316)
 ![Runs locally](https://img.shields.io/badge/runs-100%25%20locally-0F766E)
 
@@ -67,13 +67,16 @@ Janamdatri-AI attacks each delay, in Hindi or English, on any phone browser:
 - **Pregnancy Guide:** this week's milestone, plus "Ask about week N", which answers pregnancy, birth and newborn questions only.
 - **Health check:** one of four care levels (Routine Monitoring, Needs Attention, Medical Review Recommended, Immediate Care Recommended), what was noticed, the right facility and a referral slip.
 - **Talk To Me:** a private emotional companion.
-- **My ASHA:** chat, voice notes, photos, location and a number-masked call.
+- **My insights:** her own records turned into plain advice: Hb and BP trends, weight gain for her week, iron-tablet and water habits, symptoms that keep coming back, hard days in Talk To Me, ANC check-ups due, and what is coming up (sugar test, birth preparation). Rules on our server, each with a "why" and a next step; never a diagnosis.
+- **Memory, like a good didi:** with her permission the app remembers what she tells it (vegetarian, allergies, a symptom that keeps coming back, her worries, help at home) and the Health Assistant uses it. She can say "remember…" or "forget…", see every item, delete any or all, or turn memory off.
+- **My ASHA:** her ASHA and her backup ASHA from the same area, each with its own chat (voice notes, photos, location) and a number-masked call. A clear notice says who can see her record; she approves or declines any other ASHA and can ask her ANM for a different ASHA.
 - **Nearby care map** with road routes, and **SOS**.
 - A shared-phone PIN for family phones, Hindi or English, and dark or light theme.
 
 **ASHA worker**
 - **Dashboard:** live emergencies, counts and alerts.
 - **My area by GPS:** nearby mothers without an ASHA are connected to her, shown on a map coloured by care level.
+- **Many ASHAs in one place (10–15 in a town):** mothers are shared fairly. Equally good matches go to the ASHA with fewer mothers, an ASHA who joins later takes over only new mothers (never one who already talks to or was visited by her ASHA), and backups are shared the same way. Every mother has one ASHA and one backup; the backup sees her on the work list only when she is critical or her ASHA is away.
 - **Priority work list:** the 0–100 score and reasons, with Remind (app + SMS), Done, Go and a numbered route on the map.
 - **My Mothers:** search, filters and priority badges. **Register a mother** and fill her passport on her behalf.
 - **Voice visit notes:** "BP 130 by 85, Hb 9.5, pair mein sujan…" fills BP, Hb, symptoms, checklist and the next visit for her to check.
@@ -221,10 +224,13 @@ Free keys: [Google AI Studio](https://aistudio.google.com) · [Groq](https://con
 - **No percentages.** Results are care levels. The safety layer removes any sentence that states a probability, and tests check that none appear.
 - **AI never decides an emergency.** The risk model can raise a care level by at most one step, never above Medical Review. Only clinical danger rules give "Immediate Care".
 - **Redaction:** names, phone numbers, pincodes and IDs are removed before any text reaches a cloud model.
+- **Her data, her controls (My insights → My data & privacy):** switch online AI off (nothing about her goes to Gemini, Groq, Azure Speech or OCR.space; answers come from the built-in guide), see who opened her record, download all her data as a file, and choose whether her backup ASHA sees her full record or only a summary.
 - **Private by design:**
   - *Talk To Me* is readable only by the mother.
   - Phone numbers are never shown between mother and ASHA.
-  - ASHA workers see only their own mothers, and that access is audited.
+  - ASHA workers see only their own mothers (her ASHA and one backup from her area), and that access is audited.
+  - Any other ASHA needs the mother's approval: a link request must come from her area and she allows or declines it in her app. An ASHA who answers her SOS can see her record for 30 days only, unless the mother chooses to keep her.
+  - The mother sees who can see her record and can ask her ANM for a different ASHA.
 - **Hardening:** hashed OTPs with expiry and rate limits, rotating refresh tokens, upload type checks. In production the app refuses to start with default secrets.
 
 Details: [backend/README.md](backend/README.md#safety-and-privacy-guarantees-enforced-in-code-and-tests).
@@ -234,7 +240,7 @@ Details: [backend/README.md](backend/README.md#safety-and-privacy-guarantees-enf
 ```bash
 cd backend
 pip install -r requirements-dev.txt
-pytest                                              # 115 tests
+pytest                                              # 131 tests
 python -m scripts.smoke_test http://localhost:8000  # full journey against a running server
 ```
 
@@ -250,7 +256,7 @@ janamdatri-ai/
 │   │                         asha (worklist, priority, area, report), emergency, messaging, gis …
 │   ├── alembic/              database migrations
 │   ├── scripts/              smoke test, risk-model training, model download
-│   └── tests/                115 tests
+│   └── tests/                131 tests
 ├── docs/                     user guide, public link, cloud deployment, README images
 ├── deploy/                   Caddy, VM setup and update scripts
 ├── docker-compose*.yml       local stack · offline AI · production · Cloudflare tunnel
